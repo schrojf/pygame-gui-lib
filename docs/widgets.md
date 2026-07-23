@@ -338,41 +338,81 @@ app.add(FpsCounter((8, 8)))
 
 ---
 
-## Row and Column
+## Layout: Dock, Column, Row
 
 ```python
-Column(pos=(0, 0), *, spacing=8, padding=0, align="start")
-Row(pos=(0, 0), *, spacing=8, padding=0, align="start")
+Dock(rect=(0, 0, 0, 0), *, fill_parent=False, padding=0)
+Column(pos=(0, 0), *, spacing=8, padding=0, align="start", fill_parent=False, stretch=False)
+Row(pos=(0, 0), *, spacing=8, padding=0, align="start", fill_parent=False, stretch=False)
 spacer(width=0, height=0)
 ```
 
-Containers that position their children for you: `Column` stacks top to bottom, `Row` goes
-left to right. You choose each child's *size*; the container assigns `x`/`y`.
+Containers that work out coordinates for you. They still produce absolute screen rects —
+they just compute them, so you describe intent instead of arithmetic.
 
-| Option | Meaning |
-| --- | --- |
-| `spacing` | Gap between children along the stacking axis. |
-| `padding` | Inner padding on all sides. |
-| `align` | Cross-axis alignment: `"start"`, `"center"`, or `"end"`. |
+### Dock
 
-They re-run their layout every frame, so children that resize themselves (a `Label` whose
-text changed) stay correctly placed, and they resize themselves to fit their content — so
-they nest cleanly.
+`Dock` carves regions off the edges of its area; whatever is left goes to the `"fill"`
+child. This is how you lay out a window.
 
 ```python
-column = app.add(Column((24, 24), spacing=12))
-column.add(Label("Volume"))
-
-row = Row((0, 0), spacing=8, align="center")
-row.add(Slider(0, 100, 50, (0, 0, 160, 28)))
-row.add(Label("50"))
-column.add(row)           # a Row inside a Column
-
-column.add(spacer(height=16))   # an invisible gap
-column.add(Button("Save", (0, 0, 120, 44)))
+root = app.add(Dock(fill_parent=True))
+root.add(toolbar, side="top", size=48)
+root.add(status, side="bottom", size=28)
+root.add(sidebar, side="right", size=0.25)   # a quarter of the width
+root.add(canvas, side="fill")                # everything left over
 ```
 
-Use `spacer()` to insert a fixed gap. Invisible children are skipped by layout.
+| `add(...)` option | Meaning |
+| --- | --- |
+| `side` | `"top"`, `"bottom"`, `"left"`, `"right"`, or `"fill"`. |
+| `size` | Pixels (`320`), a fraction below 1.0 (`0.25`), or `None` to use the child's own size. |
+
+Children are docked in the order added, each taking a strip of what remains, so order
+decides whether a top bar spans the full width or stops at a sidebar. Docks nest: give a
+`"fill"` region another `Dock`.
+
+### fill_parent
+
+`fill_parent=True` makes a layout adopt its parent's rect every frame. On a container added
+to `app.root` that means it tracks the window, so **resizing needs no code at all**:
+
+```python
+app = App((900, 600), resizable=True)
+root = app.add(Dock(fill_parent=True))   # reflows on resize by itself
+```
+
+It applies only when the parent is a plain container (`app.root`, a `Panel`); when a parent
+*layout* assigns the rect, that wins. So `Column(fill_parent=True)` inside a `Panel` fills
+that panel — the usual way to put content in a docked region.
+
+### Weights
+
+A child added with `weight` takes a share of the space its siblings do not use. Its size
+*is* its share, so repeated layout never makes it creep.
+
+```python
+column = app.add(Column(fill_parent=True, spacing=8))
+column.add(header)                 # natural height
+column.add(results, weight=1)      # all remaining height
+column.add(footer)                 # natural height
+```
+
+With several weights, leftover space splits in proportion (`weight=1` and `weight=3` give
+25% / 75%). A weighted empty `Widget()` is a handy way to push what follows to the far end
+of a `Row`.
+
+Weights need a container with a definite size — `fill_parent=True`, or one sized by a
+parent layout. A container that sizes itself to its content has nothing left to share, and
+weights are ignored.
+
+### Alignment and stretch
+
+`align` places children across the cross axis (`"start"`, `"center"`, `"end"`).
+`stretch=True` makes them span it instead, which is how you get buttons of equal width in a
+sidebar. Like weights, `stretch` needs a definite size.
+
+Invisible children are skipped, and `spacer(width, height)` inserts a fixed gap.
 
 ---
 

@@ -77,8 +77,9 @@ whose entire sidebar is stock widgets and whose image canvas is a custom `Widget
 | `ProgressBar` | Progress of a running task | — |
 | `FpsCounter` | A frame-rate overlay | — |
 
-Plus `Row`, `Column`, and `spacer()` for laying widgets out without hand-computing
-coordinates.
+Plus a layout system so you never hand-compute coordinates: `Dock` for app regions
+(`side="right", size=0.25`), `Column`/`Row` with `weight` for sharing leftover space, and
+`fill_parent=True` to track the window so resizing needs no code.
 
 ## Development
 

@@ -13,8 +13,8 @@ predict how anything behaves.
 | `Signal` | A typed list of callbacks widgets emit to; how widgets talk to your code. |
 | `Theme` | The colours, fonts, and spacing widgets use by default. |
 
-`App.root` is a `Container`; `Panel`, `Row`, `Column`, and `RadioGroup` are containers too,
-and every built-in widget is a `Widget`. That's the entire type hierarchy.
+`App.root` is a `Container`; `Panel`, `Dock`, `Row`, `Column`, and `RadioGroup` are
+containers too, and every built-in widget is a `Widget`. That's the entire type hierarchy.
 
 ## The main loop
 
@@ -39,8 +39,9 @@ during event handling; they change state, and the draw phase reflects it.
 All rects are in **absolute screen pixels**. There is no per-container coordinate
 translation. This keeps hit-testing trivial (a point is inside a widget iff
 `widget.rect.collidepoint(point)`), at the cost of positioning children with absolute
-coordinates. It's a deliberate trade for simplicity; layout helpers can compute absolute
-positions on top of this without changing the model.
+coordinates. It's a deliberate trade for simplicity: the layout containers compute those
+absolute positions for you (see [Layout](#layout)) without changing the model, so nothing
+has to reason about nested coordinate spaces.
 
 ## Event flow and consumption
 
@@ -101,10 +102,18 @@ containers don't reflow their other children.
 
 ## Layout
 
-`Row` and `Column` assign absolute positions to their children, re-running every frame so
-self-sizing children (a `Label` whose text changed) stay put. Because they resize themselves
-to their contents, they nest: a stack asks each child for `layout_size`, and when it moves a
-child that is itself a stack it cascades the move down so grandchildren follow.
+Layout containers compute absolute rects; they do not introduce a second coordinate space.
+`Dock` carves regions off its edges, `Column`/`Row` stack along one axis and can share
+leftover space by weight, and `fill_parent` lets a container adopt its parent's rect.
+
+Layout re-runs every frame, which is what makes self-sizing children (a `Label` whose text
+changed) and window resizes work without bookkeeping: a `Dock(fill_parent=True)` on
+`app.root` picks up the new window rect on the next frame and cascades down. Because layout
+runs repeatedly it must be **idempotent** — that is why a weighted child's size is its share
+of the leftover rather than its own size plus a share, which would compound every frame.
+
+Containers ask children for `layout_size` rather than `rect.size`, so a widget that grows
+temporarily (an open dropdown) does not shove its neighbours around.
 
 ## Signals vs. overriding
 

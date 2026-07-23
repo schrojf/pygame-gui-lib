@@ -44,7 +44,8 @@ uv run pygame-gui-lib
 
 | Demo | Shows |
 | --- | --- |
-| `resizable.py` | A layout that reflows on `app.resized`. |
+| `dock_layout.py` | An app shell composed with `Dock`, fractions, weights, and stretch. |
+| `resizable.py` | Reflowing on resize with no layout code at all. |
 
 Every demo here is exercised by `tests/test_demos.py`, which runs each one headless for a
 few frames, so they cannot rot silently as the library changes.

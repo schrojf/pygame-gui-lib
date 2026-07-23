@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pygame
 
-from pygame_gui_lib import App, Column, Dropdown, Row, Widget, spacer
+from pygame_gui_lib import App, Column, Dock, Dropdown, Row, Widget, spacer
 
 # -- Column -------------------------------------------------------------------
 
@@ -145,3 +145,172 @@ def test_walk_yields_nested_descendants() -> None:
     column = app.add(Column((0, 0)))
     child = column.add(Widget((0, 0, 5, 5)))
     assert list(app.root.walk()) == [column, child]
+
+
+# -- Dock ---------------------------------------------------------------------
+
+
+def test_dock_carves_regions_in_order() -> None:
+    dock = Dock((0, 0, 1000, 600))
+    top = dock.add(Widget(), side="top", size=50)
+    bottom = dock.add(Widget(), side="bottom", size=30)
+    right = dock.add(Widget(), side="right", size=200)
+    left = dock.add(Widget(), side="left", size=100)
+    middle = dock.add(Widget(), side="fill")
+    dock.layout()
+
+    assert top.rect == pygame.Rect(0, 0, 1000, 50)
+    assert bottom.rect == pygame.Rect(0, 570, 1000, 30)
+    assert right.rect == pygame.Rect(800, 50, 200, 520)
+    assert left.rect == pygame.Rect(0, 50, 100, 520)
+    assert middle.rect == pygame.Rect(100, 50, 700, 520)
+
+
+def test_dock_accepts_fractional_sizes() -> None:
+    dock = Dock((0, 0, 1000, 400))
+    sidebar = dock.add(Widget(), side="right", size=0.25)
+    body = dock.add(Widget(), side="fill")
+    dock.layout()
+
+    assert sidebar.rect.width == 250
+    assert body.rect.width == 750
+
+
+def test_dock_uses_the_childs_own_size_when_none_given() -> None:
+    dock = Dock((0, 0, 500, 500))
+    strip = dock.add(Widget((0, 0, 999, 42)), side="top")
+    dock.layout()
+    assert strip.rect.height == 42  # its own height, width spans the dock
+    assert strip.rect.width == 500
+
+
+def test_dock_never_exceeds_the_space_left() -> None:
+    dock = Dock((0, 0, 200, 100))
+    big = dock.add(Widget(), side="left", size=999)
+    rest = dock.add(Widget(), side="fill")
+    dock.layout()
+    assert big.rect.width == 200
+    assert rest.rect.width == 0
+
+
+def test_dock_padding_insets_every_region() -> None:
+    dock = Dock((0, 0, 400, 300), padding=10)
+    top = dock.add(Widget(), side="top", size=40)
+    body = dock.add(Widget(), side="fill")
+    dock.layout()
+    assert top.rect == pygame.Rect(10, 10, 380, 40)
+    assert body.rect == pygame.Rect(10, 50, 380, 240)
+
+
+def test_docks_nest() -> None:
+    outer = Dock((0, 0, 800, 400))
+    outer.add(Widget(), side="left", size=200)
+    inner = outer.add(Dock(), side="fill")
+    header = inner.add(Widget(), side="top", size=30)
+    body = inner.add(Widget(), side="fill")
+    outer.layout()
+
+    assert inner.rect == pygame.Rect(200, 0, 600, 400)
+    assert header.rect == pygame.Rect(200, 0, 600, 30)
+    assert body.rect == pygame.Rect(200, 30, 600, 370)
+
+
+# -- fill_parent --------------------------------------------------------------
+
+
+def test_fill_parent_tracks_the_window_and_reflows_on_resize() -> None:
+    app = App((800, 600), resizable=True)
+    app._screen = pygame.display.set_mode((800, 600))
+    dock = app.add(Dock(fill_parent=True))
+    sidebar = dock.add(Widget(), side="right", size=200)
+    body = dock.add(Widget(), side="fill")
+
+    app.root.update(0.016)
+    assert dock.rect.size == (800, 600)
+    assert body.rect.width == 600
+
+    pygame.display.set_mode((1200, 700))
+    app._dispatch(pygame.event.Event(pygame.VIDEORESIZE, {"w": 1200, "h": 700}))
+    app.root.update(0.016)
+
+    assert dock.rect.size == (1200, 700)
+    assert sidebar.rect == pygame.Rect(1000, 0, 200, 700)
+    assert body.rect == pygame.Rect(0, 0, 1000, 700)
+
+
+def test_a_parent_layout_wins_over_fill_parent() -> None:
+    """A docked child is sized by the dock, not by adopting the whole parent rect."""
+    dock = Dock((0, 0, 600, 400))
+    column = dock.add(Column(fill_parent=True), side="right", size=150)
+    dock.layout()
+    assert column.rect == pygame.Rect(450, 0, 150, 400)
+
+
+# -- Weights and stretch ------------------------------------------------------
+
+
+def weighted_column(**kwargs: object) -> tuple[Dock, Column]:
+    dock = Dock((0, 0, 400, 400))
+    column = dock.add(Column(spacing=0, **kwargs), side="fill")  # pyright: ignore[reportArgumentType]
+    return dock, column
+
+
+def test_weight_takes_the_leftover_space() -> None:
+    dock, column = weighted_column()
+    fixed = column.add(Widget((0, 0, 50, 20)))
+    grower = column.add(Widget((0, 0, 50, 20)), weight=1)
+    dock.layout()
+
+    assert fixed.rect.height == 20
+    assert grower.rect.height == 380  # 400 - 20
+    assert grower.rect.top == 20
+
+
+def test_weights_split_in_proportion() -> None:
+    dock, column = weighted_column()
+    small = column.add(Widget((0, 0, 10, 0)), weight=1)
+    large = column.add(Widget((0, 0, 10, 0)), weight=3)
+    dock.layout()
+
+    assert small.rect.height == 100
+    assert large.rect.height == 300
+
+
+def test_weights_are_ignored_when_the_stack_sizes_itself() -> None:
+    """A content-sized stack has no leftover space to share."""
+    column = Column((0, 0), spacing=0)
+    child = column.add(Widget((0, 0, 40, 25)), weight=1)
+    column.layout()
+    assert child.rect.height == 25
+
+
+def test_stretch_spans_the_cross_axis() -> None:
+    dock, column = weighted_column(stretch=True)
+    child = column.add(Widget((0, 0, 40, 20)))
+    dock.layout()
+    assert child.rect.width == 400
+
+
+def test_row_weight_shares_horizontal_space() -> None:
+    dock = Dock((0, 0, 300, 100))
+    row = dock.add(Row(spacing=0), side="fill")
+    fixed = row.add(Widget((0, 0, 100, 30)))
+    grower = row.add(Widget((0, 0, 0, 30)), weight=1)
+    dock.layout()
+
+    assert fixed.rect.width == 100
+    assert grower.rect.width == 200
+    assert grower.rect.left == 100
+
+
+def test_repeated_layout_does_not_make_weighted_children_creep() -> None:
+    """Layout runs every frame, so it must be idempotent."""
+    dock, column = weighted_column()
+    fixed = column.add(Widget((0, 0, 50, 20)))
+    grower = column.add(Widget((0, 0, 50, 20)), weight=1)
+
+    for _ in range(5):
+        dock.layout()
+
+    assert fixed.rect.height == 20
+    assert grower.rect.height == 380

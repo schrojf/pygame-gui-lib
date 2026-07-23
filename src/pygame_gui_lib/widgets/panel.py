@@ -18,7 +18,7 @@ class Panel(Container):
 
     def __init__(
         self,
-        rect: RectLike,
+        rect: RectLike = (0, 0, 0, 0),
         *,
         color: ColorLike | None = None,
         border_color: ColorLike | None = None,
