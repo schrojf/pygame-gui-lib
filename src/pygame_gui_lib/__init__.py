@@ -1,5 +1,49 @@
-__all__ = (  # noqa: F405
-    # TODO: Add all public symbols here.
-)
+"""pygame-gui-lib: a small, universal GUI widget library for Pygame.
 
-from .pygame_gui_lib import *  # noqa: F403
+Quick start::
+
+    from pygame_gui_lib import App, Button, Label
+
+    app = App((640, 480), title="Hello")
+    app.add(Label("Welcome!", (24, 24), font_size=32))
+    button = app.add(Button("Quit", (24, 80)))
+    button.clicked.connect(app.quit)
+    app.run()
+
+See the ``docs/`` folder for guides and ``demo/`` for runnable examples.
+"""
+
+from __future__ import annotations
+
+from .app import App
+from .container import Container
+from .fonts import clear_font_cache, get_font
+from .signal import Signal
+from .theme import DEFAULT_THEME, Theme
+from .widget import Widget
+from .widgets import Button, Checkbox, FpsCounter, Label, Panel, Slider
+
+__all__ = [
+    "DEFAULT_THEME",
+    "App",
+    "Button",
+    "Checkbox",
+    "Container",
+    "FpsCounter",
+    "Label",
+    "Panel",
+    "Signal",
+    "Slider",
+    "Theme",
+    "Widget",
+    "clear_font_cache",
+    "get_font",
+    "main",
+]
+
+
+def main() -> None:
+    """Console entry point: open the built-in widget gallery."""
+    from ._gallery import run_gallery
+
+    run_gallery()

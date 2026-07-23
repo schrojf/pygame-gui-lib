@@ -163,6 +163,20 @@ reportAny = false
 reportExplicitAny = false
 reportImplicitStringConcatenation = false
 reportUnreachable = false
+# The widget tree is intentionally cyclic at the type level: a widget references its
+# parent container and owning app, which reference their widgets back. These edges only
+# exist under TYPE_CHECKING, so there is no runtime cycle.
+reportImportCycles = false
+# Widgets expose many overridable no-op hooks (on_mouse_down, draw, ...) whose parameters
+# are unused in the base class but part of the public API. Flagging them adds only noise.
+reportUnusedParameter = false
+# Subclasses override widget hooks pervasively. Requiring @typing.override everywhere would
+# force a typing_extensions dependency (typing.override is 3.12+; we support 3.11).
+reportImplicitOverride = false
+# Widgets hold many small attributes whose types are obvious from their initial value
+# (e.g. `self._pressed = False`). Requiring an explicit annotation on each adds noise, not
+# safety, since inference already covers them.
+reportUnannotatedClassAttribute = false
 # reportPrivateImportUsage = false
 # reportPrivateLocalImportUsage = false
 # reportMissingImports = false
