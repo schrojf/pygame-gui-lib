@@ -105,3 +105,16 @@ def test_resize_clamps_degenerate_sizes() -> None:
     app = App((320, 240), resizable=True)
     app._dispatch(pygame.event.Event(pygame.VIDEORESIZE, {"w": 0, "h": -5}))
     assert app.size == (1, 1)
+
+
+def test_resize_adopts_the_size_the_window_manager_granted(surface: pygame.Surface) -> None:
+    """set_mode can return a different surface than requested; the layout must match it."""
+    app = App((320, 240), resizable=True)
+    app.running = True
+    app._screen = pygame.display.set_mode((320, 240))
+    app.root.mount(app)
+
+    app._dispatch(pygame.event.Event(pygame.VIDEORESIZE, {"w": 640, "h": 480}))
+
+    assert app.size == app.screen.get_size()
+    assert app.root.rect.size == app.screen.get_size()

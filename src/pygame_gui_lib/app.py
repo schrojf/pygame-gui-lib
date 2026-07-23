@@ -153,12 +153,15 @@ class App:
         """Adopt a new window size and let the application re-lay out."""
         width = max(1, width)
         height = max(1, height)
-        self.size = (width, height)
         # SDL hands back a new display surface on resize, so re-acquire it rather than
         # drawing into the stale one.
         if self._screen is not None:
             flags = pygame.RESIZABLE if self.resizable else 0
-            self._screen = pygame.display.set_mode(self.size, flags)
+            self._screen = pygame.display.set_mode((width, height), flags)
+            # The window manager may grant a different size than asked for (clamping to
+            # the desktop, say), so lay out against the surface we actually got.
+            width, height = self._screen.get_size()
+        self.size = (width, height)
         self.root.rect.size = self.size
         for widget in self.root.walk():
             widget.on_resize(width, height)
