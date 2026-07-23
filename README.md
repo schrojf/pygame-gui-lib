@@ -72,6 +72,7 @@ whose entire sidebar is stock widgets and whose image canvas is a custom `Widget
 | `TextInput` | An editable single-line text field | `changed(str)`, `submitted(str)` |
 | `RadioGroup` | Mutually exclusive options | `changed(str)` |
 | `Dropdown` | A select box that opens a list | `changed(str)` |
+| `ProgressBar` | Progress of a running task | — |
 | `FpsCounter` | A frame-rate overlay | — |
 
 Plus `Row`, `Column`, and `spacer()` for laying widgets out without hand-computing

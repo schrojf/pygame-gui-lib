@@ -287,6 +287,32 @@ theme_choice.changed.connect(print)
 
 ---
 
+## ProgressBar
+
+```python
+ProgressBar(rect=(0, 0, 240, 22), *, value=0.0, maximum=1.0, show_text=True,
+            color=None, font_size=None)
+```
+
+Shows how far along a task is. Set `value` as work proceeds.
+
+| Member | Description |
+| --- | --- |
+| `value` / `maximum` | Current progress and the value that counts as complete. |
+| `fraction` | Progress as a fraction in `0.0`–`1.0` (clamped). |
+| `text` | Caption override; `None` shows the percentage. |
+| `show_text` | Set `False` for a bare bar. |
+
+```python
+bar = app.add(ProgressBar((20, 20, 260, 22), maximum=len(jobs)))
+bar.value = done
+bar.text = f"{done} / {len(jobs)}"
+```
+
+A `maximum` of `0` or less renders as empty rather than dividing by zero.
+
+---
+
 ## FpsCounter
 
 ```python
