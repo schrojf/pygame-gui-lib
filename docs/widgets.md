@@ -46,9 +46,11 @@ The window and main loop, and the root of the widget tree.
 | `theme` | The active `Theme`. |
 
 `quit_on_escape=True` closes the app on the Escape key; set it to `False` if you handle
-Escape yourself. `resizable=True` lets the user resize the window: the display surface and
-the root container are updated, every widget gets `on_resize(width, height)`, and `resized`
-is emitted. Repositioning your top-level widgets is up to you, since only your app knows
+Escape yourself. `resizable=True` lets the user resize the window. SDL resizes the display surface itself;
+the app adopts that size, updates the root container, calls `on_resize(width, height)` on
+every widget, and emits `resized`. Both a user drag (`VIDEORESIZE`) and a programmatic
+size change (`WINDOWSIZECHANGED`) are handled, and events that do not actually change the
+size are ignored, so a drag does not cause repeated re-layout. Repositioning your top-level widgets is up to you, since only your app knows
 how its layout should reflow:
 
 ```python

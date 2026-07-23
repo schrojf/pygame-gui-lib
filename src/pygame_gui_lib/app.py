@@ -151,16 +151,17 @@ class App:
 
     def _on_resize(self, width: int, height: int) -> None:
         """Adopt a new window size and let the application re-lay out."""
+        # SDL2 resizes the display surface in place, so it is the ground truth: it already
+        # reflects whatever size the window manager actually granted. Calling set_mode()
+        # here instead would hide, move, and refocus the window on every event of a drag.
+        surface = pygame.display.get_surface()
+        if surface is not None:
+            self._screen = surface
+            width, height = surface.get_size()
         width = max(1, width)
         height = max(1, height)
-        # SDL hands back a new display surface on resize, so re-acquire it rather than
-        # drawing into the stale one.
-        if self._screen is not None:
-            flags = pygame.RESIZABLE if self.resizable else 0
-            self._screen = pygame.display.set_mode((width, height), flags)
-            # The window manager may grant a different size than asked for (clamping to
-            # the desktop, say), so lay out against the surface we actually got.
-            width, height = self._screen.get_size()
+        if (width, height) == self.size:
+            return  # a resize storm during a drag should not re-lay out repeatedly
         self.size = (width, height)
         self.root.rect.size = self.size
         for widget in self.root.walk():
@@ -184,8 +185,12 @@ class App:
         if event.type == pygame.KEYDOWN and self.quit_on_escape and event.key == pygame.K_ESCAPE:
             self.running = False
             return
+        # A user drag posts VIDEORESIZE; a programmatic size change posts only
+        # WINDOWSIZECHANGED. Handle both so every path reflows.
         if event.type == pygame.VIDEORESIZE:
             self._on_resize(event.w, event.h)
+        elif event.type == pygame.WINDOWSIZECHANGED:
+            self._on_resize(event.x, event.y)
         # A click anywhere outside the focused widget drops focus, before the click is
         # delivered, so the widget that was clicked can then claim focus for itself.
         if (
