@@ -56,6 +56,10 @@ uv add /path/to/pygame-gui-lib
 
 Runnable examples live in [demo/](demo/); run any with `uv run python demo/<name>.py`.
 
+For a full application built on this library, see
+[pygame-gui-image-segmentor](../pygame-gui-image-segmentor) — an image annotation tool
+whose entire sidebar is stock widgets and whose image canvas is a custom `Widget`.
+
 ## Widgets at a glance
 
 | Widget | Purpose | Emits |
