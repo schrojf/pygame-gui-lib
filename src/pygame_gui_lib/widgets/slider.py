@@ -71,6 +71,9 @@ class Slider(Widget):
         if self.step:
             steps = round((value - self.minimum) / self.step)
             value = min(self.maximum, self.minimum + steps * self.step)
+            # Snapping accumulates binary-float dust (0.35 would come out as
+            # 0.35000000000000003), which leaks into callers' saved values.
+            value = round(value, 10)
         return value
 
     def _value_from_x(self, x: int) -> float:

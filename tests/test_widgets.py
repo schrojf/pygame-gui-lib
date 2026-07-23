@@ -76,6 +76,12 @@ def test_slider_step_snaps_value() -> None:
     assert slider.value == 4.0
 
 
+def test_slider_step_snapping_has_no_float_dust() -> None:
+    slider = Slider(0.0, 0.5, 0.0, (0, 0, 200, 20), step=0.01)
+    slider.value = 0.35
+    assert slider.value == 0.35
+
+
 def test_slider_clamps_out_of_range() -> None:
     slider = Slider(0, 10, 0, (0, 0, 200, 20))
     slider.value = 999
