@@ -4,13 +4,7 @@ Runnable examples for pygame-gui-lib. Each opens a window; close it or press Esc
 quit. From the project root:
 
 ```shell
-uv run python demo/hello_button.py
-uv run python demo/counter.py
-uv run python demo/settings_form.py
-uv run python demo/form.py
-uv run python demo/layout.py
-uv run python demo/custom_widget.py
-uv run python demo/theming.py
+uv run python demo/<name>.py
 ```
 
 Or run the built-in gallery (one of every widget):
@@ -19,12 +13,37 @@ Or run the built-in gallery (one of every widget):
 uv run pygame-gui-lib
 ```
 
+## Start here
+
 | Demo | Shows |
 | --- | --- |
 | `hello_button.py` | The smallest useful app: a label and a quit button. |
 | `counter.py` | Signals and updating a label from button clicks. |
+| `layout.py` | `Row`/`Column` placing everything — no hard-coded child coordinates. |
+
+## Widgets and styling
+
+| Demo | Shows |
+| --- | --- |
 | `settings_form.py` | A panel grouping a checkbox and sliders that update labels live. |
 | `form.py` | Text fields, radio buttons, a dropdown, and keyboard focus. |
-| `layout.py` | `Row`/`Column` placing everything — no hard-coded child coordinates. |
-| `custom_widget.py` | Subclassing `Widget`: drawing, input, hover, and a custom signal. |
+| `progress_batch.py` | `ProgressBar` driven by a worker thread, with a working Cancel. |
 | `theming.py` | Restyling everything with a custom `Theme`. |
+
+## Writing your own widgets
+
+| Demo | Shows |
+| --- | --- |
+| `custom_widget.py` | Subclassing `Widget`: drawing, input, hover, and a custom signal. |
+| `scrollable_list.py` | Scroll-wheel handling, clipping to your own rect, and a scrollbar. |
+| `animation.py` | Frame-rate independent motion with `update(dt)`. |
+| `paint.py` | Putting it together: a drawing canvas wired to stock widgets. |
+
+## Window behaviour
+
+| Demo | Shows |
+| --- | --- |
+| `resizable.py` | A layout that reflows on `app.resized`. |
+
+Every demo here is exercised by `tests/test_demos.py`, which runs each one headless for a
+few frames, so they cannot rot silently as the library changes.

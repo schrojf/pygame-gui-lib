@@ -54,7 +54,9 @@ uv add /path/to/pygame-gui-lib
 - [Writing custom widgets](docs/custom-widgets.md) — the lifecycle and hooks.
 - [Architecture](docs/architecture.md) — the mental model behind the library.
 
-Runnable examples live in [demo/](demo/); run any with `uv run python demo/<name>.py`.
+Twelve runnable examples live in [demo/](demo/); run any with
+`uv run python demo/<name>.py`. They cover layout, theming, custom widgets, scrolling,
+animation, background work with a progress bar, and window resizing.
 
 For a full application built on this library, see
 [pygame-gui-image-segmentor](../pygame-gui-image-segmentor) — an image annotation tool
