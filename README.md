@@ -1,0 +1,24 @@
+# pygame-gui-lib
+
+👉\[\[\[**This is the initial readme for your
+[simple-modern-uv](https://github.com/jlevy/simple-modern-uv) template.** Fill it in and
+delete this message!
+Below are general setup instructions that you may remove or keep and adapt for your
+project.\]\]\]
+
+* * *
+
+## Project Docs
+
+For how to install uv and Python, see [installation.md](docs/installation.md).
+
+For development workflows, see [development.md](docs/development.md).
+
+* * *
+
+*This project was built from
+[simple-modern-uv](https://github.com/jlevy/simple-modern-uv).*
+
+<!-- This document follows common-doc-guidelines.md.
+See github.com/jlevy/practical-prose and review guidelines before editing.
+-->
