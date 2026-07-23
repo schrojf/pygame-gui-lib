@@ -1,24 +1,78 @@
 # pygame-gui-lib
 
-👉\[\[\[**This is the initial readme for your
-[simple-modern-uv](https://github.com/jlevy/simple-modern-uv) template.** Fill it in and
-delete this message!
-Below are general setup instructions that you may remove or keep and adapt for your
-project.\]\]\]
+A small, universal GUI widget library for [Pygame](https://www.pygame.org/)
+([pygame-ce](https://pyga.me/)). It gives you a window, a main loop, and a set of
+composable, themeable widgets — buttons, labels, panels, checkboxes, sliders — so you can
+add a usable interface to any Pygame program without hand-rolling event handling and
+layout every time.
 
-* * *
+```python
+from pygame_gui_lib import App, Button, Label
 
-## Project Docs
+app = App((640, 480), title="Hello")
+app.add(Label("Welcome!", (24, 24), font_size=32))
 
-For how to install uv and Python, see [installation.md](docs/installation.md).
+quit_button = app.add(Button("Quit", (24, 90, 120, 44)))
+quit_button.clicked.connect(app.quit)
 
-For development workflows, see [development.md](docs/development.md).
+app.run()
+```
+
+## Why
+
+- **Universal.** Nothing here is tied to a particular kind of app — use it for tools,
+  games, prototypes, or teaching.
+- **Small and readable.** A handful of clear concepts (`App`, `Widget`, `Container`,
+  `Signal`, `Theme`) rather than a large framework.
+- **Typed and tested.** Fully type-annotated against pygame-ce's stubs, checked with
+  BasedPyright, and covered by a headless test suite.
+- **Easy to extend.** Subclass `Widget`, override the hooks you need, done. See
+  [docs/custom-widgets.md](docs/custom-widgets.md).
+
+## Install
+
+This project uses [uv](https://docs.astral.sh/uv/). From a checkout:
+
+```shell
+uv sync
+uv run pygame-gui-lib   # opens the built-in widget gallery
+```
+
+To use it inside another uv project, add it as a path or git dependency:
+
+```shell
+uv add /path/to/pygame-gui-lib
+```
+
+(See [docs/installation.md](docs/installation.md) for installing uv and Python itself.)
+
+## Documentation
+
+- [Getting started](docs/getting-started.md) — build your first window step by step.
+- [Widget reference](docs/widgets.md) — every built-in widget and its options.
+- [Theming](docs/theming.md) — restyle everything, or individual widgets.
+- [Writing custom widgets](docs/custom-widgets.md) — the lifecycle and hooks.
+- [Architecture](docs/architecture.md) — the mental model behind the library.
+
+Runnable examples live in [demo/](demo/); run any with `uv run python demo/<name>.py`.
+
+## Widgets at a glance
+
+| Widget | Purpose | Emits |
+| --- | --- | --- |
+| `Label` | A line of text that sizes itself | — |
+| `Panel` | A filled/bordered rectangle that holds children | — |
+| `Button` | A clickable button | `clicked` |
+| `Checkbox` | A labelled on/off toggle | `toggled(bool)` |
+| `Slider` | A draggable numeric value | `changed(float)` |
+| `FpsCounter` | A frame-rate overlay | — |
+
+## Development
+
+See [docs/development.md](docs/development.md). In short: `make install`, then
+`make lint` and `make test`.
 
 * * *
 
 *This project was built from
 [simple-modern-uv](https://github.com/jlevy/simple-modern-uv).*
-
-<!-- This document follows common-doc-guidelines.md.
-See github.com/jlevy/practical-prose and review guidelines before editing.
--->

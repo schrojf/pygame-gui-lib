@@ -23,6 +23,7 @@ import pygame
 from pygame.typing import ColorLike
 
 from .container import Container
+from .fonts import clear_font_cache
 from .theme import DEFAULT_THEME, Theme
 from .widget import Widget
 
@@ -88,6 +89,9 @@ class App:
     def run(self) -> None:
         """Create the window and run the main loop until the app stops."""
         pygame.init()
+        # Fonts cached during an earlier pygame session are invalid once it has quit, so
+        # start each run with a clean cache. This makes calling run() more than once safe.
+        clear_font_cache()
         flags = pygame.RESIZABLE if self.resizable else 0
         self._screen = pygame.display.set_mode(self.size, flags)
         pygame.display.set_caption(self.title)

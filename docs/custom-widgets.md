@@ -1,0 +1,94 @@
+# Writing custom widgets
+
+The built-in widgets are ordinary subclasses of `Widget` — yours can be too. This page
+shows the pattern.
+
+## The lifecycle you plug into
+
+A widget sees this sequence:
+
+1. **`on_mount()`** — once, when the owning app starts (or when the widget is added to an
+   already-running app). The app and display exist by now, so it's the place for setup that
+   needs them.
+2. **Each frame**, in order:
+   - `handle_event(event)` for every input event (which calls your `on_*` hooks),
+   - `update(dt)` — advance animation/state; `dt` is seconds since the last frame,
+   - `draw(surface)` — render onto the target surface.
+3. **`on_unmount()`** — when removed or when the app stops.
+
+You override only what you need; every hook has a no-op default.
+
+## A minimal custom widget
+
+Here's a coloured box that changes colour while hovered and toggles between two colours
+when clicked. It shows the three things most widgets do: **draw**, **respond to input**,
+and **emit a signal**.
+
+```python
+import pygame
+from pygame_gui_lib import App, Widget, Signal
+from pygame.typing import ColorLike
+
+
+class Swatch(Widget):
+    def __init__(self, rect, color_a: ColorLike, color_b: ColorLike):
+        super().__init__(rect)
+        self.color_a = color_a
+        self.color_b = color_b
+        self.on = False
+        self.toggled: Signal[[bool]] = Signal()
+
+    def on_mouse_down(self, pos: tuple[int, int], button: int) -> bool:
+        if button == 1:
+            self.on = not self.on
+            self.toggled.emit(self.on)
+            return True          # consume the click
+        return False
+
+    def draw(self, surface: pygame.Surface) -> None:
+        color = self.color_b if self.on else self.color_a
+        rect = self.rect if self.hovered else self.rect.inflate(-6, -6)
+        pygame.draw.rect(surface, color, rect, border_radius=8)
+
+
+app = App((360, 240))
+swatch = app.add(Swatch((40, 40, 120, 120), (90, 120, 200), (230, 170, 60)))
+swatch.toggled.connect(lambda on: print("swatch:", on))
+app.run()
+```
+
+Run `demo/custom_widget.py` for a fuller version of this.
+
+## Guidelines that make widgets behave
+
+- **Draw within `self.rect`.** Hit-testing (hover, mouse-down) uses `self.rect`, so keep
+  what you draw and what you claim as your rect consistent. If your content size depends on
+  the theme or text, update `self.rect.size` in `draw` (as `Label` and `Checkbox` do).
+- **Consume events you handle.** Return `True` from an `on_*` hook when you've acted on the
+  event, so widgets behind you don't also react. Return `False` to let it fall through.
+- **`on_mouse_down` fires only inside** your rect; **`on_mouse_up` fires everywhere.** That
+  lets you start an interaction inside the widget (like a drag) and still get the release
+  even if the pointer has moved off — see how `Slider` tracks dragging.
+- **Read colours and fonts from `self.theme`** instead of hard-coding them, so your widget
+  respects the app's theme. Use [`get_font`](widgets.md#get_font) for text.
+- **Keep `draw` cheap.** It runs every frame. Cache expensive results (a rendered text
+  surface, say) and invalidate the cache when inputs change, the way `Label` does.
+
+## Containers and composite widgets
+
+To build a widget out of other widgets, subclass `Container` (or `Panel`) and `add` your
+children in `__init__` or `on_mount`. The container already forwards events, updates, and
+drawing to children and handles top-most-first event order for you — you just position the
+pieces.
+
+```python
+from pygame_gui_lib import Panel, Label, Button
+
+class Dialog(Panel):
+    def __init__(self, rect, message: str):
+        super().__init__(rect, border_width=1)
+        self.add(Label(message, (16, 16)))
+        self.ok = self.add(Button("OK", (16, 60, 100, 40)))
+```
+
+See [architecture.md](architecture.md) for the bigger picture of how these fit together.
