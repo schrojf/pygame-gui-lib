@@ -35,6 +35,7 @@ uv run pygame-gui-lib
 | Demo | Shows |
 | --- | --- |
 | `custom_widget.py` | Subclassing `Widget`: drawing, input, hover, and a custom signal. |
+| `images.py` | Loading and displaying images: fit/fill/stretch, and caching the scaling. |
 | `scrollable_list.py` | Scroll-wheel handling, clipping to your own rect, and a scrollbar. |
 | `animation.py` | Frame-rate independent motion with `update(dt)`. |
 | `paint.py` | Putting it together: a drawing canvas wired to stock widgets. |
