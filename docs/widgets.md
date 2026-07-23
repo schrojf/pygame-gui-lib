@@ -39,14 +39,22 @@ The window and main loop, and the root of the widget tree.
 | `quit()` | Stop the loop after the current frame. |
 | `set_focus(widget)` | Move keyboard focus (or clear it with `None`). |
 | `focused` | The widget holding keyboard focus, if any. |
+| `resized` | `Signal[[int, int]]` emitted with the new size after a window resize. |
 | `root` | The root `Container`; `root.rect` is the window rect. |
 | `screen` | The display `Surface` (only valid after `run()` starts). |
 | `clock` | The `pygame.time.Clock`. |
 | `theme` | The active `Theme`. |
 
 `quit_on_escape=True` closes the app on the Escape key; set it to `False` if you handle
-Escape yourself. `resizable=True` lets the user resize the window (the root rect is kept in
-sync). `key_repeat=(delay_ms, interval_ms)` (on by default) makes held keys repeat, which
+Escape yourself. `resizable=True` lets the user resize the window: the display surface and
+the root container are updated, every widget gets `on_resize(width, height)`, and `resized`
+is emitted. Repositioning your top-level widgets is up to you, since only your app knows
+how its layout should reflow:
+
+```python
+app = App((900, 600), resizable=True)
+app.resized.connect(lambda w, h: sidebar.move_to(w - 300, 0))
+``` `key_repeat=(delay_ms, interval_ms)` (on by default) makes held keys repeat, which
 text editing needs — pass `None` to leave Pygame's default alone.
 
 ---
@@ -77,7 +85,7 @@ Overridable hooks (return `True` from an input hook to consume the event): `on_m
 `on_unmount`, `update(dt)`, `draw(surface)`, `on_mouse_enter`, `on_mouse_leave`,
 `on_mouse_move(pos, rel)`, `on_mouse_down(pos, button)`, `on_mouse_up(pos, button)`,
 `on_mouse_wheel(pos, dx, dy)`, `on_key_down(key, mods, text)`, `on_key_up(key, mods)`,
-`on_focus`, `on_blur`.
+`on_focus`, `on_blur`, `on_resize(width, height)`.
 
 ---
 

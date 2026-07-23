@@ -105,6 +105,14 @@ class Widget:
     def on_unmount(self) -> None:
         """Override to release resources when removed."""
 
+    def on_resize(self, width: int, height: int) -> None:
+        """The window was resized to ``width`` x ``height``.
+
+        Override to rebuild anything derived from the widget's own size (a cached scaled
+        image, say). Your own rect is not moved for you: repositioning top-level widgets is
+        the application's job, usually via :attr:`App.resized <pygame_gui_lib.app.App.resized>`.
+        """
+
     # -- Focus ----------------------------------------------------------------
 
     def focus(self) -> None:

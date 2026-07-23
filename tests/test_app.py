@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pygame
 
-from pygame_gui_lib import App, Button, Label, Panel, Theme
+from pygame_gui_lib import App, Button, Label, Panel, Theme, Widget
 
 
 def test_app_resolves_theme_and_app_for_children() -> None:
@@ -77,3 +77,31 @@ def test_one_frame_draws_without_error(surface: pygame.Surface) -> None:
 
     # A pixel inside the panel should differ from the default background.
     assert surface.get_at((120, 100)) != (0, 0, 0, 255)
+
+
+def test_resize_updates_size_root_and_notifies() -> None:
+    class Resizable(Widget):
+        def __init__(self) -> None:
+            super().__init__((0, 0, 10, 10))
+            self.sizes: list[tuple[int, int]] = []
+
+        def on_resize(self, width: int, height: int) -> None:
+            self.sizes.append((width, height))
+
+    app = App((320, 240), resizable=True)
+    widget = app.add(Resizable())
+    seen: list[tuple[int, int]] = []
+    app.resized.connect(lambda w, h: seen.append((w, h)))
+
+    app._dispatch(pygame.event.Event(pygame.VIDEORESIZE, {"w": 800, "h": 600}))
+
+    assert app.size == (800, 600)
+    assert app.root.rect.size == (800, 600)
+    assert widget.sizes == [(800, 600)]  # reached nested widgets too
+    assert seen == [(800, 600)]
+
+
+def test_resize_clamps_degenerate_sizes() -> None:
+    app = App((320, 240), resizable=True)
+    app._dispatch(pygame.event.Event(pygame.VIDEORESIZE, {"w": 0, "h": -5}))
+    assert app.size == (1, 1)

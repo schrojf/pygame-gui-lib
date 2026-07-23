@@ -24,6 +24,7 @@ from pygame.typing import ColorLike
 
 from .container import Container
 from .fonts import clear_font_cache
+from .signal import Signal
 from .theme import DEFAULT_THEME, Theme
 from .widget import Widget
 
@@ -70,6 +71,12 @@ class App:
 
         self.focused: Widget | None = None
         """The widget holding keyboard focus, if any. Set it via :meth:`set_focus`."""
+        self.resized: Signal[[int, int]] = Signal()
+        """Emitted with the new width and height after the window is resized.
+
+        Connect this to reposition top-level widgets; the library only resizes the root
+        container, since only your app knows how its layout should reflow.
+        """
         self.running: bool = False
         self.clock: pygame.time.Clock = pygame.time.Clock()
         self.root: Container = Container((0, 0, *size))
@@ -142,6 +149,21 @@ class App:
         """Ask the main loop to stop after the current frame."""
         self.running = False
 
+    def _on_resize(self, width: int, height: int) -> None:
+        """Adopt a new window size and let the application re-lay out."""
+        width = max(1, width)
+        height = max(1, height)
+        self.size = (width, height)
+        # SDL hands back a new display surface on resize, so re-acquire it rather than
+        # drawing into the stale one.
+        if self._screen is not None:
+            flags = pygame.RESIZABLE if self.resizable else 0
+            self._screen = pygame.display.set_mode(self.size, flags)
+        self.root.rect.size = self.size
+        for widget in self.root.walk():
+            widget.on_resize(width, height)
+        self.resized.emit(width, height)
+
     def draw_overlays(self, surface: pygame.Surface) -> None:
         """Draw every widget marked :attr:`Widget.overlay`, on top of everything else.
 
@@ -160,8 +182,7 @@ class App:
             self.running = False
             return
         if event.type == pygame.VIDEORESIZE:
-            self.size = (event.w, event.h)
-            self.root.rect.size = (event.w, event.h)
+            self._on_resize(event.w, event.h)
         # A click anywhere outside the focused widget drops focus, before the click is
         # delivered, so the widget that was clicked can then claim focus for itself.
         if (
