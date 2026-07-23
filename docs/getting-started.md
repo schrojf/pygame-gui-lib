@@ -90,7 +90,55 @@ app.run()
 
 Because `App` and `Panel` are both containers, the same `add` call works on either.
 
-## 5. Where to go next
+## 5. Letting a layout place things
+
+Typing coordinates for every widget gets tedious. [`Column`](widgets.md#row-and-column) and
+`Row` position their children for you — you only choose each child's size.
+
+```python
+from pygame_gui_lib import App, Button, Column, Label, Row, Slider
+
+app = App((480, 320), title="Layout")
+column = app.add(Column((24, 24), spacing=12))
+
+column.add(Label("Volume", font_size=24))
+
+row = Row((0, 0), spacing=8, align="center")   # a Row nested in the Column
+value = Label("50")
+row.add(Slider(0, 100, 50, (0, 0, 160, 28), step=1,
+               on_change=lambda v: setattr(value, "text", f"{v:.0f}")))
+row.add(value)
+column.add(row)
+
+column.add(Button("Done", (0, 0, 120, 44)))
+app.run()
+```
+
+Layouts re-run every frame, so they cope with labels that change size, and they resize
+themselves to their contents, so they nest freely.
+
+## 6. Text, choices, and focus
+
+Three more widgets cover most forms:
+
+```python
+from pygame_gui_lib import Dropdown, RadioGroup, TextInput
+
+name = column.add(TextInput((0, 0, 260, 40), placeholder="Your name"))
+name.submitted.connect(lambda text: print("hello", text))          # Enter
+
+quality = column.add(RadioGroup(["Low", "Medium", "High"], selected="Medium"))
+quality.changed.connect(print)
+
+theme = column.add(Dropdown(["Midnight", "Ocean", "Forest"], (0, 0, 220, 40)))
+theme.changed.connect(print)
+```
+
+`TextInput` and `Dropdown` take **keyboard focus** when clicked; clicking anywhere else
+releases it (which is also what closes an open dropdown). You never manage this yourself —
+the app does, and `app.focused` tells you who has it.
+
+## 7. Where to go next
 
 - The [widget reference](widgets.md) lists every widget and option.
 - [Theming](theming.md) shows how to change colours and fonts.

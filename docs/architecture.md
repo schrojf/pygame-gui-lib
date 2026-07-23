@@ -7,14 +7,14 @@ predict how anything behaves.
 
 | Piece | Responsibility |
 | --- | --- |
-| `App` | Owns the window, clock, theme, and the root container; runs the main loop. |
+| `App` | Owns the window, clock, theme, focus, and the root container; runs the main loop. |
 | `Widget` | A rectangle that can draw, update, and handle input. |
 | `Container` | A widget that owns children and forwards the lifecycle to them. |
 | `Signal` | A typed list of callbacks widgets emit to; how widgets talk to your code. |
 | `Theme` | The colours, fonts, and spacing widgets use by default. |
 
-`App.root` is a `Container`, `Panel` is a `Container`, and every built-in widget is a
-`Widget`. That's the entire type hierarchy.
+`App.root` is a `Container`; `Panel`, `Row`, `Column`, and `RadioGroup` are containers too,
+and every built-in widget is a `Widget`. That's the entire type hierarchy.
 
 ## The main loop
 
@@ -23,10 +23,11 @@ predict how anything behaves.
 ```
 dt = clock.tick(fps)                 # cap the frame rate, measure elapsed time
 for event in pygame.event.get():     # 1. INPUT
-    app._dispatch(event)             #    QUIT/Escape, then root.handle_event(event)
+    app._dispatch(event)             #    QUIT/Escape, focus updates, root.handle_event
 root.update(dt)                      # 2. UPDATE  (recurses into children)
 screen.fill(theme.background)        # 3. DRAW
 root.draw(screen)                    #    (recurses into children)
+app.draw_overlays(screen)            #    pop-ups, on top of everything
 pygame.display.flip()
 ```
 
@@ -63,6 +64,20 @@ At the widget level, `handle_event` decodes raw Pygame events into semantic hook
 - Hover is tracked automatically: `on_mouse_enter` / `on_mouse_leave` fire as the pointer
   crosses the rect, and `widget.hovered` stays current.
 
+## Focus
+
+Exactly one widget at a time may hold keyboard focus, tracked by `App.focused`. A widget
+opts in with `focusable = True` and claims focus by calling `self.focus()`; `on_focus` and
+`on_blur` fire on the way in and out.
+
+The rule that makes this work is in the app's dispatch: **a mouse-press outside the focused
+widget's rect drops focus before the event is delivered.** The widget that was clicked can
+then claim focus for itself. That single rule gives correct behaviour for several text
+fields on screen, and lets a `Dropdown` close itself simply by implementing `on_blur`.
+
+Key events are still offered to every widget in the usual order; focusable widgets check
+`self.focused` and ignore keys when they don't hold it.
+
 ## Drawing
 
 Widgets draw directly onto the surface they're given (usually the screen). The whole frame
@@ -70,6 +85,26 @@ is redrawn every tick — there's no dirty-rectangle bookkeeping. This is the si
 that's always correct; for the widget counts typical of tool and game UIs it's plenty fast.
 (The original project this grew from used dirty-rect updates; that optimisation could be
 reintroduced behind the same `draw` interface if a use case ever needs it.)
+
+### Overlays
+
+Tree order decides what covers what, which is wrong for pop-ups: an open dropdown must
+paint over widgets added after it. So a widget can set `overlay = True`, and then:
+
+- its container **skips** it during the normal draw pass, and
+- `App.draw_overlays` draws it after everything else, walking the tree via
+  `Container.walk()`.
+
+`Dropdown` sets this only while its list is open. It also grows its `rect` while open so
+clicks land on the list, and reports the unchanged closed size via `layout_size` so layout
+containers don't reflow their other children.
+
+## Layout
+
+`Row` and `Column` assign absolute positions to their children, re-running every frame so
+self-sizing children (a `Label` whose text changed) stay put. Because they resize themselves
+to their contents, they nest: a stack asks each child for `layout_size`, and when it moves a
+child that is itself a stack it cascades the move down so grandchildren follow.
 
 ## Signals vs. overriding
 

@@ -74,6 +74,41 @@ Run `demo/custom_widget.py` for a fuller version of this.
 - **Keep `draw` cheap.** It runs every frame. Cache expensive results (a rendered text
   surface, say) and invalidate the cache when inputs change, the way `Label` does.
 
+## Accepting keyboard focus
+
+If your widget needs keys, set `focusable = True` and claim focus when clicked:
+
+```python
+class Field(Widget):
+    def __init__(self, rect):
+        super().__init__(rect)
+        self.focusable = True
+
+    def on_mouse_down(self, pos, button):
+        self.focus()          # the app blurs whoever had focus before
+        return True
+
+    def on_key_down(self, key, mods, text):
+        if not self.focused:  # keys are offered to everyone; ignore unless focused
+            return False
+        ...
+        return True
+
+    def on_focus(self): ...   # optional
+    def on_blur(self): ...    # optional
+```
+
+A click outside your widget drops focus automatically, so `on_blur` is a good place to
+close or commit something.
+
+## Pop-ups that must draw on top
+
+Tree order normally decides what covers what. If your widget opens something that must
+paint above everything else, set `overlay = True` while it's open: containers skip overlay
+children, and the app draws them last. Grow `rect` too so clicks land on the pop-up, and
+override `layout_size` to keep reporting the collapsed size so layout containers don't
+reflow around it. `Dropdown` is the worked example.
+
 ## Containers and composite widgets
 
 To build a widget out of other widgets, subclass `Container` (or `Panel`) and `add` your

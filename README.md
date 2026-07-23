@@ -65,7 +65,13 @@ Runnable examples live in [demo/](demo/); run any with `uv run python demo/<name
 | `Button` | A clickable button | `clicked` |
 | `Checkbox` | A labelled on/off toggle | `toggled(bool)` |
 | `Slider` | A draggable numeric value | `changed(float)` |
+| `TextInput` | An editable single-line text field | `changed(str)`, `submitted(str)` |
+| `RadioGroup` | Mutually exclusive options | `changed(str)` |
+| `Dropdown` | A select box that opens a list | `changed(str)` |
 | `FpsCounter` | A frame-rate overlay | — |
+
+Plus `Row`, `Column`, and `spacer()` for laying widgets out without hand-computing
+coordinates.
 
 ## Development
 
