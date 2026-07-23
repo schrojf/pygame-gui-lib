@@ -95,3 +95,26 @@ def test_center_on() -> None:
     widget = Widget((0, 0, 20, 20))
     widget.center_on(pygame.Rect(0, 0, 100, 100))
     assert widget.rect.center == (50, 50)
+
+
+class Wheel(Widget):
+    def __init__(self, rect: tuple[int, int, int, int]) -> None:
+        super().__init__(rect)
+        self.scrolls: list[int] = []
+
+    def on_mouse_wheel(self, pos: tuple[int, int], dx: int, dy: int) -> bool:
+        self.scrolls.append(dy)
+        return True
+
+
+def test_mouse_wheel_only_fires_over_the_widget() -> None:
+    # The dummy video driver pins the pointer at (0, 0), so move the widgets instead.
+    wheel = pygame.event.Event(pygame.MOUSEWHEEL, {"x": 0, "y": 1})
+
+    under_pointer = Wheel((0, 0, 50, 50))
+    assert under_pointer.handle_event(wheel) is True
+    assert under_pointer.scrolls == [1]
+
+    elsewhere = Wheel((100, 100, 50, 50))
+    assert elsewhere.handle_event(wheel) is False
+    assert elsewhere.scrolls == []

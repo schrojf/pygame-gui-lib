@@ -76,7 +76,8 @@ Helpers: `move_to(x, y)`, `center_on(rect)`, `focus()`, `blur()`.
 Overridable hooks (return `True` from an input hook to consume the event): `on_mount`,
 `on_unmount`, `update(dt)`, `draw(surface)`, `on_mouse_enter`, `on_mouse_leave`,
 `on_mouse_move(pos, rel)`, `on_mouse_down(pos, button)`, `on_mouse_up(pos, button)`,
-`on_key_down(key, mods, text)`, `on_key_up(key, mods)`, `on_focus`, `on_blur`.
+`on_mouse_wheel(pos, dx, dy)`, `on_key_down(key, mods, text)`, `on_key_up(key, mods)`,
+`on_focus`, `on_blur`.
 
 ---
 

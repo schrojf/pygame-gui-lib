@@ -173,6 +173,12 @@ class Widget:
             return False
         if etype == pygame.MOUSEBUTTONUP:
             return self.on_mouse_up(event.pos, event.button)
+        if etype == pygame.MOUSEWHEEL:
+            # Wheel events carry no position, so ask where the pointer actually is.
+            pos = pygame.mouse.get_pos()
+            if self.rect.collidepoint(pos):
+                return self.on_mouse_wheel(pos, event.x, event.y)
+            return False
         if etype == pygame.KEYDOWN:
             return self.on_key_down(event.key, event.mod, event.unicode)
         if etype == pygame.KEYUP:
@@ -197,6 +203,13 @@ class Widget:
 
     def on_mouse_up(self, pos: tuple[int, int], button: int) -> bool:
         """A mouse button was released at ``pos`` (fired even outside the widget)."""
+        return False
+
+    def on_mouse_wheel(self, pos: tuple[int, int], dx: int, dy: int) -> bool:
+        """The scroll wheel moved while the pointer was over the widget.
+
+        ``dy`` is positive scrolling up/away, ``dx`` positive scrolling right.
+        """
         return False
 
     def on_key_down(self, key: int, mods: int, text: str) -> bool:
