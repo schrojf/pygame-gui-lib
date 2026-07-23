@@ -8,6 +8,7 @@ building block for composing interfaces and for layout helpers.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import TYPE_CHECKING, TypeVar
 
 import pygame
@@ -82,8 +83,24 @@ class Container(Widget):
 
     def draw(self, surface: pygame.Surface) -> None:
         for child in self.children:
-            if child.visible:
+            # Overlay children are drawn later, by the app, so they end up on top.
+            if child.visible and not child.overlay:
                 child.draw(surface)
+
+    def walk(self) -> Iterator[Widget]:
+        """Yield every descendant widget, depth-first, in draw order."""
+        for child in self.children:
+            yield child
+            if isinstance(child, Container):
+                yield from child.walk()
+
+    def fit_to_children(self) -> None:
+        """Resize this container's rect to the bounding box of its visible children."""
+        rects = [child.rect for child in self.children if child.visible]
+        if not rects:
+            return
+        bounds = rects[0].unionall(rects[1:]) if len(rects) > 1 else rects[0].copy()
+        self.rect = bounds
 
     def handle_event(self, event: pygame.event.Event) -> bool:
         if not (self.visible and self.enabled):

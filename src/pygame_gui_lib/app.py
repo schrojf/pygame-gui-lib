@@ -43,6 +43,7 @@ class App:
         background: ColorLike | None = None,
         resizable: bool = False,
         quit_on_escape: bool = True,
+        key_repeat: tuple[int, int] | None = (400, 40),
     ) -> None:
         """Configure the app. The window is not created until :meth:`run`.
 
@@ -55,6 +56,8 @@ class App:
             background: Colour cleared each frame; defaults to the theme's background.
             resizable: Allow the window to be resized by the user.
             quit_on_escape: Close the app when Escape is pressed.
+            key_repeat: ``(delay_ms, interval_ms)`` for held keys, which text editing needs.
+                Pass ``None`` to leave Pygame's default (no repeat) alone.
         """
         self.size: tuple[int, int] = size
         self.title: str = title
@@ -63,7 +66,10 @@ class App:
         self.background: ColorLike = background if background is not None else self.theme.background
         self.resizable: bool = resizable
         self.quit_on_escape: bool = quit_on_escape
+        self.key_repeat: tuple[int, int] | None = key_repeat
 
+        self.focused: Widget | None = None
+        """The widget holding keyboard focus, if any. Set it via :meth:`set_focus`."""
         self.running: bool = False
         self.clock: pygame.time.Clock = pygame.time.Clock()
         self.root: Container = Container((0, 0, *size))
@@ -84,6 +90,24 @@ class App:
         """Add a top-level widget to the root container and return it."""
         return self.root.add(widget)
 
+    # -- Focus ----------------------------------------------------------------
+
+    def set_focus(self, widget: Widget | None) -> None:
+        """Move keyboard focus to ``widget`` (or clear it with ``None``).
+
+        The previously focused widget is blurred first. Widgets normally call
+        :meth:`Widget.focus` rather than this directly.
+        """
+        if widget is self.focused:
+            return
+        if self.focused is not None:
+            self.focused.focused = False
+            self.focused.on_blur()
+        self.focused = widget
+        if widget is not None:
+            widget.focused = True
+            widget.on_focus()
+
     # -- Running --------------------------------------------------------------
 
     def run(self) -> None:
@@ -95,6 +119,8 @@ class App:
         flags = pygame.RESIZABLE if self.resizable else 0
         self._screen = pygame.display.set_mode(self.size, flags)
         pygame.display.set_caption(self.title)
+        if self.key_repeat is not None:
+            pygame.key.set_repeat(*self.key_repeat)
 
         self.running = True
         self.root.mount(self)
@@ -106,6 +132,7 @@ class App:
             self.root.update(dt)
             self._screen.fill(self.background)
             self.root.draw(self._screen)
+            self.draw_overlays(self._screen)
             pygame.display.flip()
 
         self.root.unmount()
@@ -114,6 +141,16 @@ class App:
     def quit(self) -> None:
         """Ask the main loop to stop after the current frame."""
         self.running = False
+
+    def draw_overlays(self, surface: pygame.Surface) -> None:
+        """Draw every widget marked :attr:`Widget.overlay`, on top of everything else.
+
+        Containers skip these children during the normal pass, so pop-ups (an open
+        dropdown list) are never covered by widgets added after them.
+        """
+        for widget in self.root.walk():
+            if widget.overlay and widget.visible:
+                widget.draw(surface)
 
     def _dispatch(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
@@ -125,4 +162,12 @@ class App:
         if event.type == pygame.VIDEORESIZE:
             self.size = (event.w, event.h)
             self.root.rect.size = (event.w, event.h)
+        # A click anywhere outside the focused widget drops focus, before the click is
+        # delivered, so the widget that was clicked can then claim focus for itself.
+        if (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and self.focused is not None
+            and not self.focused.rect.collidepoint(event.pos)
+        ):
+            self.set_focus(None)
         self.root.handle_event(event)

@@ -53,6 +53,16 @@ class Widget:
         self.enabled: bool = enabled
         self.hovered: bool = False
         """Whether the pointer is currently over :attr:`rect` (kept up to date for you)."""
+        self.focusable: bool = False
+        """Set ``True`` in a subclass that accepts keyboard focus (e.g. a text field)."""
+        self.focused: bool = False
+        """Whether this widget currently holds focus. Managed by :meth:`App.set_focus`."""
+        self.overlay: bool = False
+        """Draw above everything else (in the app's final pass) instead of in tree order.
+
+        Used by pop-ups such as an open dropdown list, which must not be covered by widgets
+        added after them. Containers skip overlay children; the app draws them last.
+        """
         self.parent: Container | None = None
         self._app: App | None = None
 
@@ -94,6 +104,37 @@ class Widget:
 
     def on_unmount(self) -> None:
         """Override to release resources when removed."""
+
+    # -- Focus ----------------------------------------------------------------
+
+    def focus(self) -> None:
+        """Give this widget keyboard focus, blurring whatever held it before."""
+        app = self.app
+        if app is not None:
+            app.set_focus(self)
+
+    def blur(self) -> None:
+        """Release focus if this widget holds it."""
+        app = self.app
+        if app is not None and app.focused is self:
+            app.set_focus(None)
+
+    def on_focus(self) -> None:
+        """Called when this widget gains focus."""
+
+    def on_blur(self) -> None:
+        """Called when this widget loses focus."""
+
+    # -- Layout ---------------------------------------------------------------
+
+    @property
+    def layout_size(self) -> tuple[int, int]:
+        """The size layout containers should reserve for this widget.
+
+        Defaults to the widget's own size. Widgets that temporarily grow (an open
+        dropdown, say) override this so they don't shove their neighbours around.
+        """
+        return self.rect.size
 
     # -- Per-frame ------------------------------------------------------------
 
