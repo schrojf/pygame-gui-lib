@@ -28,6 +28,8 @@ app.run()
   BasedPyright, and covered by a headless test suite.
 - **Idle-cheap.** Frames are drawn only when something actually changes, so a window that
   is just sitting there costs a few percent of a CPU core instead of twenty.
+- **Themed out of the box.** Four built-in themes you can swap at runtime, plus
+  ColorBrewer palettes for when you need *N* colours that tell categories apart.
 - **Easy to extend.** Subclass `Widget`, override the hooks you need, done. See
   [docs/custom-widgets.md](docs/custom-widgets.md).
 

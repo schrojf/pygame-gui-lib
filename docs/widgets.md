@@ -4,7 +4,8 @@ Everything in the public API is importable directly from `pygame_gui_lib`:
 
 ```python
 from pygame_gui_lib import (
-    App, Widget, Container, Signal, Theme, DEFAULT_THEME, get_font, render_text,
+    App, Widget, Container, Signal, get_font, render_text,
+    Theme, DEFAULT_THEME, DARK, LIGHT, GRAPHITE, HIGH_CONTRAST, THEMES, palette,
     Label, Panel, Button, Checkbox, Slider, FpsCounter,
     TextInput, RadioGroup, RadioButton, Dropdown,
     Row, Column, spacer,
@@ -45,7 +46,8 @@ The window and main loop, and the root of the widget tree.
 | `root` | The root `Container`; `root.rect` is the window rect. |
 | `screen` | The display `Surface` (only valid after `run()` starts). |
 | `clock` | The `pygame.time.Clock`. |
-| `theme` | The active `Theme`. |
+| `theme` | The active `Theme`. Assign a new one to restyle everything on the next frame. |
+| `background` | Colour cleared each drawn frame. Follows `theme` unless set; assign `None` to hand it back. |
 
 `quit_on_escape=True` closes the app on the Escape key; set it to `False` if you handle
 Escape yourself. `resizable=True` lets the user resize the window. SDL resizes the display surface itself;
@@ -492,3 +494,41 @@ that changes every frame can't grow it without bound.
 
 `clear_text_cache()` empties it; `clear_font_cache()` clears both fonts and rendered text,
 which is what you want after `pygame.quit()`.
+
+---
+
+## Themes
+
+```python
+DARK  LIGHT  GRAPHITE  HIGH_CONTRAST        # Theme instances
+DEFAULT_THEME                               # the same object as DARK
+THEMES                                      # {display name: Theme}
+```
+
+Four ready-made themes. Pass one as `App(theme=...)`, or assign `app.theme` at any time to
+restyle the running app. See [theming.md](theming.md) for the full picture and for writing
+your own.
+
+---
+
+## palette
+
+```python
+from pygame_gui_lib import palette
+```
+
+Colour sequences for when you need *N* colours that tell things apart — detection classes,
+annotation labels, plot series. These are data, not styling: they don't follow the theme.
+
+| Member | Description |
+| --- | --- |
+| `CATEGORY_6`, `CATEGORY_12`, `CATEGORY_12_LIGHT` | Qualitative — unordered categories. |
+| `SEQUENTIAL_9` | Low to high, for a normalised quantity. |
+| `DIVERGING_11` | Either side of a neutral middle. |
+| `ALL` | `{name: palette}` for every one of them. |
+| `for_index(i, palette=CATEGORY_12)` | A stable colour per index; wraps, and accepts negatives. |
+| `sample(fraction, palette=SEQUENTIAL_9)` | The colour at `0.0`–`1.0` along a ramp; clamps. |
+| `as_bgr(color)` | `(b, g, r)` tuple, for OpenCV and other image libraries. |
+
+Entries are `pygame.Color`, so they work anywhere Pygame takes a colour. Palettes are from
+[ColorBrewer](https://colorbrewer2.org/).

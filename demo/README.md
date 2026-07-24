@@ -28,7 +28,7 @@ uv run pygame-gui-lib
 | `settings_form.py` | A panel grouping a checkbox and sliders that update labels live. |
 | `form.py` | Text fields, radio buttons, a dropdown, and keyboard focus. |
 | `progress_batch.py` | `ProgressBar` driven by a worker thread, with a working Cancel. |
-| `theming.py` | Restyling everything with a custom `Theme`. |
+| `theming.py` | Built-in themes, switching them live, and colour palettes for N categories. |
 
 ## Writing your own widgets
 

@@ -15,12 +15,13 @@ See the ``docs/`` folder for guides and ``demo/`` for runnable examples.
 
 from __future__ import annotations
 
+from . import palette
 from .app import App
 from .container import Container
 from .fonts import clear_font_cache, clear_text_cache, get_font, render_text
 from .layout import Align, Column, Dock, LayoutContainer, Row, Side, Size, spacer
 from .signal import Signal
-from .theme import DEFAULT_THEME, Theme
+from .theme import DARK, DEFAULT_THEME, GRAPHITE, HIGH_CONTRAST, LIGHT, THEMES, Theme
 from .widget import Widget
 from .widgets import (
     Button,
@@ -37,7 +38,12 @@ from .widgets import (
 )
 
 __all__ = [
+    "DARK",
     "DEFAULT_THEME",
+    "GRAPHITE",
+    "HIGH_CONTRAST",
+    "LIGHT",
+    "THEMES",
     "Align",
     "App",
     "Button",
@@ -65,6 +71,7 @@ __all__ = [
     "clear_text_cache",
     "get_font",
     "main",
+    "palette",
     "render_text",
     "spacer",
 ]

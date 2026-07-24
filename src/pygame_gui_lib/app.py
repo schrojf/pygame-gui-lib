@@ -68,9 +68,11 @@ class App:
         """
         self.size: tuple[int, int] = size
         self.title: str = title
-        self.theme: Theme = theme if theme is not None else DEFAULT_THEME
+        self._theme: Theme = theme if theme is not None else DEFAULT_THEME
         self.fps: int = fps
-        self.background: ColorLike = background if background is not None else self.theme.background
+        # Kept as the *override*, not the resolved colour, so that swapping the theme at
+        # runtime moves the background with it unless the app asked for a specific one.
+        self._background: ColorLike | None = background
         self.resizable: bool = resizable
         self.quit_on_escape: bool = quit_on_escape
         self.key_repeat: tuple[int, int] | None = key_repeat
@@ -92,6 +94,41 @@ class App:
         self._screen: pygame.Surface | None = None
         # Start dirty so the very first frame is painted.
         self._dirty: bool = True
+
+    # -- Appearance -----------------------------------------------------------
+
+    @property
+    def theme(self) -> Theme:
+        """The colours, fonts, and spacing every widget resolves against.
+
+        Assigning a new one restyles the whole interface on the next frame, so a theme
+        picker needs nothing beyond::
+
+            app.theme = LIGHT
+        """
+        return self._theme
+
+    @theme.setter
+    def theme(self, theme: Theme) -> None:
+        if theme is not self._theme:
+            self._theme = theme
+            self.request_redraw()
+
+    @property
+    def background(self) -> ColorLike:
+        """Colour the window is cleared to on frames that are drawn.
+
+        Follows :attr:`theme` unless you set it to something specific; assign ``None`` to
+        hand control back to the theme.
+        """
+        return self._background if self._background is not None else self._theme.background
+
+    # Reading back always yields a concrete colour, but assigning None is how you hand
+    # control to the theme, so the setter deliberately accepts the wider type.
+    @background.setter
+    def background(self, color: ColorLike | None) -> None:  # pyright: ignore[reportPropertyTypeMismatch]
+        self._background = color
+        self.request_redraw()
 
     @property
     def screen(self) -> pygame.Surface:

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pygame
 from pygame.typing import ColorLike
 
 from ..fonts import get_font
 from ..widget import Widget
+
+if TYPE_CHECKING:
+    from ..theme import Theme
 
 
 class Label(Widget):
@@ -46,6 +51,7 @@ class Label(Widget):
         self._bold = bold
         self._italic = italic
         self._surface: pygame.Surface | None = None
+        self._rendered_theme: Theme | None = None
 
     @property
     def text(self) -> str:
@@ -68,19 +74,25 @@ class Label(Widget):
         self._surface = None
         self.request_redraw()
 
-    def _render(self) -> pygame.Surface:
-        theme = self.theme
+    def _render(self, theme: Theme) -> pygame.Surface:
         size = self._font_size if self._font_size is not None else theme.font_size
         name = self._font_name if self._font_name is not None else theme.font_name
         color = self._color if self._color is not None else theme.text
         font = get_font(size, name, bold=self._bold, italic=self._italic)
         surface = font.render(self._text, True, color)
         self._surface = surface
+        self._rendered_theme = theme
         topleft = self.rect.topleft
         self.rect.size = surface.get_size()
         self.rect.topleft = topleft
         return surface
 
     def draw(self, surface: pygame.Surface) -> None:
-        text_surface = self._surface if self._surface is not None else self._render()
+        # The cached surface is only good for the theme it was rendered against, so a
+        # theme swapped at runtime has to invalidate it — otherwise the label keeps its
+        # old colour and size while everything around it restyles.
+        theme = self.theme
+        text_surface = self._surface
+        if text_surface is None or self._rendered_theme is not theme:
+            text_surface = self._render(theme)
         surface.blit(text_surface, self.rect)
