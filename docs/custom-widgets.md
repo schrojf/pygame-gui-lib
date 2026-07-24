@@ -57,6 +57,8 @@ swatch.toggled.connect(lambda on: print("swatch:", on))
 app.run()
 ```
 
+![Custom swatch widgets](images/custom_widget.png)
+
 Run `demo/custom_widget.py` for a fuller version of this.
 
 ## Guidelines that make widgets behave
@@ -103,6 +105,8 @@ If you forget, the symptom is distinctive: the state advances correctly but the 
 doesn't visibly change until you move the mouse over it. `demo/animation.py` shows the
 pattern, including going quiet while paused. As a blunt fallback, `App(always_redraw=True)`
 draws every frame unconditionally.
+
+![Balls animated with update(dt)](images/animation.png)
 
 ## Accepting keyboard focus
 
@@ -177,5 +181,7 @@ the widget stops caring whether frames come from a file, an RTSP camera, an ffmp
 a model. `demo/opencv_video.py` is the worked example, including pacing decode to the
 source's own frame rate so a 30 fps video in a 60 fps window only repaints 30 times a
 second.
+
+![OpenCV frames displayed in the GUI](images/opencv_video.png)
 
 See [architecture.md](architecture.md) for the bigger picture of how these fit together.

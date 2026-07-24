@@ -6,6 +6,8 @@ composable, themeable widgets — buttons, labels, panels, checkboxes, sliders �
 add a usable interface to any Pygame program without hand-rolling event handling and
 layout every time.
 
+![The widget gallery](docs/images/gallery.png)
+
 ```python
 from pygame_gui_lib import App, Button, Label
 
@@ -17,6 +19,10 @@ quit_button.clicked.connect(app.quit)
 
 app.run()
 ```
+
+<p align="center">
+  <img src="docs/images/hello_button.png" width="420" alt="The example above, running">
+</p>
 
 ## Why
 
@@ -66,9 +72,20 @@ uv add --editable /path/to/pygame-gui-lib
 - [Writing custom widgets](docs/custom-widgets.md) — the lifecycle and hooks.
 - [Architecture](docs/architecture.md) — the mental model behind the library.
 
-Twelve runnable examples live in [demo/](demo/); run any with
-`uv run python demo/<name>.py`. They cover layout, theming, custom widgets, scrolling,
-animation, background work with a progress bar, and window resizing.
+## Examples
+
+Fifteen runnable examples live in [demo/](demo/) — run any with
+`uv run python demo/<name>.py`, and see [demo/README.md](demo/README.md) for the full set
+with screenshots.
+
+| | |
+| --- | --- |
+| [![form](docs/images/form.png)](demo/form.py) | [![paint](docs/images/paint.png)](demo/paint.py) |
+| **Forms** — text fields, radio buttons, a dropdown, and focus handling. | **Paint** — a custom canvas widget wired to stock controls. |
+| [![theming](docs/images/theming.png)](demo/theming.py) | [![opencv_video](docs/images/opencv_video.png)](demo/opencv_video.py) |
+| **Theming** — four built-in themes, switchable live, plus category palettes. | **OpenCV video** — frames from anywhere, with filters applied live. |
+| [![dock_layout](docs/images/dock_layout.png)](demo/dock_layout.py) | [![scrollable_list](docs/images/scrollable_list.png)](demo/scrollable_list.py) |
+| **Dock layout** — an app shell from fractions, weights, and stretch. | **Scrolling** — wheel handling, clipping, and a scrollbar. |
 
 For a full application built on this library, see
 [pygame-gui-image-segmentor](../pygame-gui-image-segmentor) — an image annotation tool

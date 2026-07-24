@@ -4,6 +4,8 @@ Widgets don't hard-code their colours, fonts, or spacing — they read them from
 [`Theme`](widgets.md). Change the theme and the whole interface restyles at once. You can
 also override individual widgets where you want something specific.
 
+![Themes and palettes](images/theming.png)
+
 ## How a widget finds its theme
 
 Each widget resolves its theme lazily through `widget.theme`, which walks up the tree:

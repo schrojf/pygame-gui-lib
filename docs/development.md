@@ -108,6 +108,31 @@ Its key defaults:
 - **Pin, lock, and audit:** Commit your `uv.lock`, pin GitHub Actions to a commit SHA or
   immutable tag, and run a vulnerability audit (e.g. `pip-audit`) after changes.
 
+## Screenshots
+
+The images in the docs are generated from the demos, not captured by hand, so they cannot
+drift out of date:
+
+```shell
+uv run python devtools/screenshots.py              # every demo, into docs/images/
+uv run python devtools/screenshots.py paint form   # just these
+```
+
+Each demo runs headless and its display surface is saved directly, so the result is exactly
+the window contents and is identical on any machine. Demos that would otherwise photograph
+as an idle window get a short scripted interaction — a few clicks, some typing, a drag —
+defined in `SCRIPTS` in that file; add an entry there when a new demo needs one.
+
+`opencv_video` is skipped unless OpenCV is importable:
+
+```shell
+uv run --with opencv-python-headless python devtools/screenshots.py opencv_video
+```
+
+If ImageMagick's `convert` is on the path, screenshots over 120 KiB are quantised to 256
+colours afterwards. Only photographic demos get that big, and the difference is invisible
+at this size while cutting the file by about two thirds.
+
 ## Documentation
 
 - [uv docs](https://docs.astral.sh/uv/)

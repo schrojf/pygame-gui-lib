@@ -4,6 +4,8 @@ This guide builds a small but complete window: a title, a counter, and buttons t
 it. By the end you'll understand the three things every pygame-gui-lib program uses — the
 **app**, **widgets**, and **signals**.
 
+![The finished counter](images/counter.png)
+
 ## 1. An empty window
 
 Every program starts with an [`App`](widgets.md#app). It owns the window and the main loop.
@@ -117,6 +119,10 @@ app.run()
 Layouts re-run every frame, so they cope with labels that change size, and they resize
 themselves to their contents, so they nest freely.
 
+![Row and Column placing everything](images/layout.png)
+
+`demo/layout.py`, shown above, is a fuller version of this.
+
 ## 6. Text, choices, and focus
 
 Three more widgets cover most forms:
@@ -137,6 +143,10 @@ theme.changed.connect(print)
 `TextInput` and `Dropdown` take **keyboard focus** when clicked; clicking anywhere else
 releases it (which is also what closes an open dropdown). You never manage this yourself —
 the app does, and `app.focused` tells you who has it.
+
+![A form using all three](images/form.png)
+
+That is `demo/form.py`, which wires all three together with a Submit button.
 
 ## 7. Where to go next
 

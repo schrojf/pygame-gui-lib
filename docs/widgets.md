@@ -22,6 +22,10 @@ Two placement conventions run through the whole library:
 All coordinates are absolute screen pixels. Colours accept anything Pygame accepts: an
 `(r, g, b)` tuple, a `pygame.Color`, or a name like `"tomato"`.
 
+One of everything, from `uv run pygame-gui-lib`:
+
+![The widget gallery](images/gallery.png)
+
 ---
 
 ## App

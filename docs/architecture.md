@@ -194,6 +194,11 @@ of the leftover rather than its own size plus a share, which would compound ever
 Containers ask children for `layout_size` rather than `rect.size`, so a widget that grows
 temporarily (an open dropdown) does not shove its neighbours around.
 
+![An app shell built with Dock](images/dock_layout.png)
+
+`demo/dock_layout.py` above composes a whole app shell this way; `demo/resizable.py` shows
+the same layout reflowing on a window resize with no resize-handling code at all.
+
 ## Signals vs. overriding
 
 There are two ways to react to a widget:
