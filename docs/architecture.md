@@ -139,6 +139,12 @@ a worker thread draining into the UI. Built-in widgets already do this for you â
 `TextInput.text` schedules a repaint, as does adding or removing a child, moving focus, and
 `TextInput`'s blinking caret.
 
+Layout counts too: a `LayoutContainer` that actually moves a child during `relayout` asks
+for a frame. This matters on the very first one, because widgets that size themselves to
+their content (`Label`, `Checkbox`) only learn their width once they have been drawn â€” so
+the layout pass *after* the first draw is the one that puts them in their final places.
+Layout is idempotent, so it goes quiet as soon as positions settle.
+
 The failure mode if you forget is specific and easy to recognise: the widget's state
 advances correctly but the window doesn't update until you move the mouse. If you'd rather
 not think about it at all, `App(always_redraw=True)` restores unconditional drawing.

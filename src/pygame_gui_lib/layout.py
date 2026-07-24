@@ -85,12 +85,24 @@ class LayoutContainer(Container):
         raise NotImplementedError
 
     def relayout(self) -> None:
-        """Adopt the parent rect if asked to, then lay out."""
+        """Adopt the parent rect if asked to, then lay out, repainting if anything moved.
+
+        Laying out can move children without any event having happened. The usual case is
+        the first frame: widgets that size themselves to their content (``Label``,
+        ``Checkbox``) only know their width once they have been drawn once, so the layout
+        that follows that first draw is the one that puts them in their final places. If
+        that pass stayed silent, a static screen would keep showing the initial positions.
+
+        Layout is idempotent, so once positions settle this stops requesting frames.
+        """
         if self.fill_parent and self.parent is not None:
             # A parent layout assigns our rect; only a plain container leaves it to us.
             if not isinstance(self.parent, LayoutContainer):
                 self.rect = self.parent.rect.copy()
+        before = [tuple(child.rect) for child in self.children]
         self.layout()
+        if before != [tuple(child.rect) for child in self.children]:
+            self.request_redraw()
 
     def update(self, dt: float) -> None:
         self.relayout()

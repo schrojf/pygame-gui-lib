@@ -10,6 +10,7 @@ from pygame_gui_lib import (
     App,
     Button,
     Checkbox,
+    Column,
     Dropdown,
     Label,
     ProgressBar,
@@ -141,6 +142,49 @@ def test_caret_blink_requests_a_redraw() -> None:
 
     app.root.update(0.5)
     assert app._dirty is True
+
+
+def test_layout_that_moves_children_requests_a_redraw(surface: pygame.Surface) -> None:
+    """Widgets that size themselves to their content only measure up during draw.
+
+    So the layout pass *after* the first draw is the one that puts them in their final
+    places. If it stayed silent, a screen with nothing else going on would keep showing
+    the initial, wrong positions forever.
+    """
+    app = App((320, 240))
+    column = app.add(Column((10, 10), spacing=10))
+    column.add(Label("header"))
+    column.add(Checkbox("a checkbox with a wide label"))
+    app.running = True
+    app.root.mount(app)
+
+    app.root.update(0.016)
+    before = [tuple(child.rect) for child in column.children]
+    app.root.draw(surface)  # auto-sizing widgets learn their real size here
+    app._dirty = False
+
+    app.root.update(0.016)  # this pass moves them
+    assert [tuple(child.rect) for child in column.children] != before
+    assert app._dirty is True
+
+
+def test_settled_layout_stops_requesting_redraws(surface: pygame.Surface) -> None:
+    """Layout is idempotent, so it must go quiet rather than repaint every frame."""
+    app = App((320, 240))
+    column = app.add(Column((10, 10), spacing=10))
+    column.add(Label("header"))
+    column.add(Checkbox("a checkbox"))
+    app.running = True
+    app.root.mount(app)
+
+    drawn = 0
+    for _ in range(60):
+        app.root.update(0.016)
+        if app._dirty:
+            app._dirty = False
+            drawn += 1
+            app.root.draw(surface)
+    assert drawn <= 3, f"layout kept asking for redraws ({drawn} in 60 idle frames)"
 
 
 def test_adding_and_removing_children_requests_a_redraw() -> None:

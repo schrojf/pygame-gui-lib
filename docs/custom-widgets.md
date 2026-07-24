@@ -156,4 +156,26 @@ class Dialog(Panel):
         self.ok = self.add(Button("OK", (16, 60, 100, 40)))
 ```
 
+## Displaying data from elsewhere
+
+To show pixels produced outside the library — a decoded video frame, a camera, a plot, a
+model's annotated output — the only thing you need is a `pygame.Surface`, and the cheapest
+route to one from raw bytes is `pygame.image.frombuffer(buffer, (width, height), format)`.
+It accepts `"BGR"` directly, which is what OpenCV already hands you, so no colour
+conversion is required.
+
+Two things to get right:
+
+- **Call `.convert()` on the result.** `frombuffer` builds a surface that *aliases* the
+  buffer you passed, so it changes underneath you if that memory is reused, and it isn't in
+  the display's pixel format. `convert()` fixes both.
+- **Scale before converting, with whatever produced the data.** `cv2.resize` is roughly ten
+  times faster than `pygame.transform.smoothscale` for the same result.
+
+Keep the producer behind a small interface — one `read()` returning a frame or `None` — and
+the widget stops caring whether frames come from a file, an RTSP camera, an ffmpeg pipe, or
+a model. `demo/opencv_video.py` is the worked example, including pacing decode to the
+source's own frame rate so a 30 fps video in a 60 fps window only repaints 30 times a
+second.
+
 See [architecture.md](architecture.md) for the bigger picture of how these fit together.
