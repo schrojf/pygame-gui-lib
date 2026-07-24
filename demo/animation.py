@@ -25,6 +25,7 @@ class Bouncer(Widget):
         self.reset(count)
 
     def reset(self, count: int | None = None) -> None:
+        self.request_redraw()
         rng = random.Random()
         total = count if count is not None else len(self._balls)
         self._balls = [
@@ -41,6 +42,10 @@ class Bouncer(Widget):
     def update(self, dt: float) -> None:
         if self.paused:
             return
+        # The app only draws frames that something asked for. This widget moves under its
+        # own steam rather than in response to an event, so it has to ask — and while
+        # paused it deliberately doesn't, which drops the app to idle CPU use.
+        self.request_redraw()
         for ball in self._balls:
             x, y, vx, vy, radius = ball
             x += vx * self.speed * dt

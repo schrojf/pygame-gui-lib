@@ -26,6 +26,8 @@ app.run()
   `Signal`, `Theme`) rather than a large framework.
 - **Typed and tested.** Fully type-annotated against pygame-ce's stubs, checked with
   BasedPyright, and covered by a headless test suite.
+- **Idle-cheap.** Frames are drawn only when something actually changes, so a window that
+  is just sitting there costs a few percent of a CPU core instead of twenty.
 - **Easy to extend.** Subclass `Widget`, override the hooks you need, done. See
   [docs/custom-widgets.md](docs/custom-widgets.md).
 

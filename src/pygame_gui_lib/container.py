@@ -43,8 +43,10 @@ class Container(Widget):
         widget.parent = self
         self.children.append(widget)
         app = self.app
-        if app is not None and app.running:
-            widget.mount(app)
+        if app is not None:
+            if app.running:
+                widget.mount(app)
+            app.request_redraw()
         return widget
 
     def add_all(self, *widgets: Widget) -> None:
@@ -55,6 +57,7 @@ class Container(Widget):
     def remove(self, widget: Widget) -> None:
         """Remove ``widget`` if present, unmounting it first."""
         if widget in self.children:
+            self.request_redraw()  # while the widget can still resolve the app
             widget.unmount()
             widget.parent = None
             self.children.remove(widget)

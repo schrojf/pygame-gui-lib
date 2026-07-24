@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from .app import App
 from .container import Container
-from .fonts import clear_font_cache, get_font
+from .fonts import clear_font_cache, clear_text_cache, get_font, render_text
 from .layout import Align, Column, Dock, LayoutContainer, Row, Side, Size, spacer
 from .signal import Signal
 from .theme import DEFAULT_THEME, Theme
@@ -62,8 +62,10 @@ __all__ = [
     "Theme",
     "Widget",
     "clear_font_cache",
+    "clear_text_cache",
     "get_font",
     "main",
+    "render_text",
     "spacer",
 ]
 

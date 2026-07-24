@@ -7,7 +7,7 @@ from collections.abc import Callable
 import pygame
 from pygame.typing import RectLike
 
-from ..fonts import get_font
+from ..fonts import render_text
 from ..signal import Signal
 from ..widget import Widget
 
@@ -80,6 +80,5 @@ class Button(Widget):
         pygame.draw.rect(surface, color, self.rect, border_radius=theme.radius)
 
         size = self.font_size if self.font_size is not None else theme.font_size
-        font = get_font(size, theme.font_name)
-        label = font.render(self.text, True, theme.on_primary)
+        label = render_text(self.text, size, theme.font_name, color=theme.on_primary)
         surface.blit(label, label.get_rect(center=self.rect.center))

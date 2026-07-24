@@ -58,6 +58,7 @@ class Slider(Widget):
         clamped = self._clamp(new_value)
         if clamped != self._value:
             self._value = clamped
+            self.request_redraw()
             self.changed.emit(clamped)
 
     @property

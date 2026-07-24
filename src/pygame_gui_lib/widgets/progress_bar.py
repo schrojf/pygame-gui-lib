@@ -5,7 +5,7 @@ from __future__ import annotations
 import pygame
 from pygame.typing import ColorLike, RectLike
 
-from ..fonts import get_font
+from ..fonts import render_text
 from ..widget import Widget
 
 
@@ -42,13 +42,34 @@ class ProgressBar(Widget):
             font_size: Caption size; defaults to the theme's ``font_size``.
         """
         super().__init__(rect)
-        self.value = value
         self.maximum = maximum
         self.show_text = show_text
         self.color = color
         self.font_size = font_size
-        self.text: str | None = None
+        self._value = value
+        self._text: str | None = None
+
+    @property
+    def value(self) -> float:
+        """Progress so far. Setting it schedules a repaint."""
+        return self._value
+
+    @value.setter
+    def value(self, new_value: float) -> None:
+        if new_value != self._value:
+            self._value = new_value
+            self.request_redraw()
+
+    @property
+    def text(self) -> str | None:
         """Caption override. ``None`` shows the percentage."""
+        return self._text
+
+    @text.setter
+    def text(self, caption: str | None) -> None:
+        if caption != self._text:
+            self._text = caption
+            self.request_redraw()
 
     @property
     def fraction(self) -> float:
@@ -71,7 +92,7 @@ class ProgressBar(Widget):
         pygame.draw.rect(surface, theme.border, self.rect, width=1, border_radius=radius)
 
         if self.show_text:
-            caption = self.text if self.text is not None else f"{self.fraction * 100:.0f}%"
+            caption = self._text if self._text is not None else f"{self.fraction * 100:.0f}%"
             size = self.font_size if self.font_size is not None else theme.font_size
-            label = get_font(size, theme.font_name).render(caption, True, theme.text)
+            label = render_text(caption, size, theme.font_name, color=theme.text)
             surface.blit(label, label.get_rect(center=self.rect.center))

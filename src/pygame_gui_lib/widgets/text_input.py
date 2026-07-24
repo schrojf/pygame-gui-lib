@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import pygame
 
-from ..fonts import get_font
+from ..fonts import get_font, render_text
 from ..signal import Signal
 from ..widget import Widget
 
@@ -83,6 +83,7 @@ class TextInput(Widget):
         if value != self._text:
             self._text = value
             self.caret = min(self.caret, len(value))
+            self.request_redraw()
             self.changed.emit(value)
 
     def clear(self) -> None:
@@ -185,6 +186,9 @@ class TextInput(Widget):
             if self._blink >= CARET_BLINK_SECONDS:
                 self._blink -= CARET_BLINK_SECONDS
                 self._caret_on = not self._caret_on
+                # The caret changes on its own clock, not in response to an event, so
+                # the app has to be told. A focused field costs two redraws a second.
+                self.request_redraw()
 
     def draw(self, surface: pygame.Surface) -> None:
         theme = self.theme
@@ -201,14 +205,15 @@ class TextInput(Widget):
         previous_clip = surface.get_clip()
         surface.set_clip(inner.clip(self.rect))
 
+        size = self.font_size if self.font_size is not None else theme.font_size
         if self._text:
-            text_surface = font.render(self._text, True, theme.text)
+            text_surface = render_text(self._text, size, theme.font_name, color=theme.text)
             surface.blit(
                 text_surface,
                 (inner.x - self._scroll, self.rect.centery - text_surface.get_height() // 2),
             )
         elif self.placeholder and not self.focused:
-            hint = font.render(self.placeholder, True, theme.text_muted)
+            hint = render_text(self.placeholder, size, theme.font_name, color=theme.text_muted)
             surface.blit(hint, (inner.x, self.rect.centery - hint.get_height() // 2))
 
         if self.focused and self._caret_on:

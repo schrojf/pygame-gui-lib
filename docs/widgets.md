@@ -4,7 +4,7 @@ Everything in the public API is importable directly from `pygame_gui_lib`:
 
 ```python
 from pygame_gui_lib import (
-    App, Widget, Container, Signal, Theme, DEFAULT_THEME, get_font,
+    App, Widget, Container, Signal, Theme, DEFAULT_THEME, get_font, render_text,
     Label, Panel, Button, Checkbox, Slider, FpsCounter,
     TextInput, RadioGroup, RadioButton, Dropdown,
     Row, Column, spacer,
@@ -27,7 +27,8 @@ All coordinates are absolute screen pixels. Colours accept anything Pygame accep
 
 ```python
 App(size=(800, 600), *, title="pygame-gui-lib", theme=None, fps=60,
-    background=None, resizable=False, quit_on_escape=True)
+    background=None, resizable=False, quit_on_escape=True,
+    key_repeat=(400, 40), always_redraw=False)
 ```
 
 The window and main loop, and the root of the widget tree.
@@ -37,6 +38,7 @@ The window and main loop, and the root of the widget tree.
 | `add(widget)` | Add a top-level widget; returns it. |
 | `run()` | Open the window and run until stopped (blocks). |
 | `quit()` | Stop the loop after the current frame. |
+| `request_redraw()` | Mark the next frame as needing to be drawn. |
 | `set_focus(widget)` | Move keyboard focus (or clear it with `None`). |
 | `focused` | The widget holding keyboard focus, if any. |
 | `resized` | `Signal[[int, int]]` emitted with the new size after a window resize. |
@@ -58,6 +60,12 @@ app = App((900, 600), resizable=True)
 app.resized.connect(lambda w, h: sidebar.move_to(w - 300, 0))
 ``` `key_repeat=(delay_ms, interval_ms)` (on by default) makes held keys repeat, which
 text editing needs — pass `None` to leave Pygame's default alone.
+
+The app draws only on frames where something changed, which keeps an idle window cheap.
+Input events count as changes automatically; state you change from `update(dt)`, a timer,
+or a worker thread needs `request_redraw()` — see
+[Redrawing](architecture.md#redrawing). `always_redraw=True` turns the optimisation off and
+draws unconditionally.
 
 ---
 
@@ -81,7 +89,11 @@ The base class for everything. You rarely instantiate it directly; you subclass 
 | `layout_size` | Size layout containers reserve; defaults to `rect.size`. |
 | `parent` / `app` / `theme` | The owning container, app, and resolved theme. |
 
-Helpers: `move_to(x, y)`, `center_on(rect)`, `focus()`, `blur()`.
+Helpers: `move_to(x, y)`, `center_on(rect)`, `focus()`, `blur()`, `request_redraw()`.
+
+`request_redraw()` tells the app this widget's appearance changed, so the next frame gets
+drawn. Input events already mark the frame dirty, so `on_*` hooks and signal handlers need
+nothing; call it when you change appearance from `update(dt)`, a timer, or a worker thread.
 
 Overridable hooks (return `True` from an input hook to consume the event): `on_mount`,
 `on_unmount`, `update(dt)`, `draw(surface)`, `on_mouse_enter`, `on_mouse_leave`,
@@ -183,7 +195,7 @@ A square on/off toggle with an optional text label. Clicking the box or label fl
 | Member | Description |
 | --- | --- |
 | `toggled` | `Signal[[bool]]` emitted with the new state. |
-| `checked` | Current state (plain attribute). |
+| `checked` | Current state. Setting it repaints but does not emit `toggled`. |
 
 ```python
 box = app.add(Checkbox("Enable sound", (20, 20), checked=True))
@@ -320,7 +332,9 @@ bar.value = done
 bar.text = f"{done} / {len(jobs)}"
 ```
 
-A `maximum` of `0` or less renders as empty rather than dividing by zero.
+A `maximum` of `0` or less renders as empty rather than dividing by zero. Setting `value`
+or `text` schedules a repaint, so driving a bar from a worker thread's messages works
+without calling `request_redraw()` yourself — see `demo/progress_batch.py`.
 
 ---
 
@@ -335,6 +349,11 @@ Draws `FPS <n>` from the app's clock. Handy while developing.
 ```python
 app.add(FpsCounter((8, 8)))
 ```
+
+The reading is the rate of the app's *loop*, which keeps ticking at the configured cap
+even on frames the app decides not to draw. The counter asks for a redraw only when the
+rounded number actually changes, so leaving one in a window doesn't by itself force a
+redraw every frame.
 
 ---
 
@@ -449,3 +468,27 @@ get_font(size=20, name=None, *, bold=False, italic=False) -> pygame.font.Font
 Returns a cached font, initialising the font subsystem if needed. `name=None` uses
 Pygame's bundled default font; otherwise it's resolved as a system font. Don't mutate the
 returned font's style — request a differently-styled one instead.
+
+Use it for font *metrics* (`font.size(text)`, `font.get_height()`). To draw text, prefer
+`render_text` below, which also caches the rasterised result.
+
+---
+
+## render_text
+
+```python
+render_text(text, size=20, name=None, *, color=(255, 255, 255),
+            bold=False, italic=False) -> pygame.Surface
+```
+
+Returns a cached surface with `text` rasterised, antialiased, on a transparent background.
+This is what the built-in widgets use instead of `get_font(...).render(...)`: repeated
+calls with the same arguments hand back the same surface rather than rasterising again,
+which roughly halves the draw cost of a text-bearing widget.
+
+The returned surface is **shared** — blit it, but never draw onto it or change its alpha.
+The cache is dropped wholesale once it reaches `TEXT_CACHE_LIMIT` (512) entries, so text
+that changes every frame can't grow it without bound.
+
+`clear_text_cache()` empties it; `clear_font_cache()` clears both fonts and rendered text,
+which is what you want after `pygame.quit()`.

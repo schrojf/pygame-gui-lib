@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import pygame
 
-from ..fonts import get_font
+from ..fonts import render_text
 from ..signal import Signal
 from ..widget import Widget
 
@@ -41,13 +41,24 @@ class Checkbox(Widget):
         """
         super().__init__((pos[0], pos[1], box_size, box_size))
         self.label = label
-        self.checked = checked
         self.box_size = box_size
         self.font_size = font_size
         self.toggled: Signal[[bool]] = Signal()
         """Emitted with the new checked state whenever the box is toggled."""
         if on_toggle is not None:
             self.toggled.connect(on_toggle)
+        self._checked = checked
+
+    @property
+    def checked(self) -> bool:
+        """Whether the box is ticked. Setting it repaints but does not emit :attr:`toggled`."""
+        return self._checked
+
+    @checked.setter
+    def checked(self, value: bool) -> None:
+        if value != self._checked:
+            self._checked = value
+            self.request_redraw()
 
     def on_mouse_down(self, pos: tuple[int, int], button: int) -> bool:
         if button == 1:
@@ -62,15 +73,14 @@ class Checkbox(Widget):
 
         pygame.draw.rect(surface, theme.surface, box, border_radius=4)
         pygame.draw.rect(surface, theme.border, box, width=2, border_radius=4)
-        if self.checked:
+        if self._checked:
             inner = box.inflate(-8, -8)
             pygame.draw.rect(surface, theme.primary, inner, border_radius=3)
 
         right = box.right
         if self.label:
             size = self.font_size if self.font_size is not None else theme.font_size
-            font = get_font(size, theme.font_name)
-            text = font.render(self.label, True, theme.text)
+            text = render_text(self.label, size, theme.font_name, color=theme.text)
             text_x = box.right + 8
             surface.blit(text, (text_x, box.centery - text.get_height() // 2))
             right = text_x + text.get_width()

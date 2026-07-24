@@ -45,6 +45,7 @@ class App:
         resizable: bool = False,
         quit_on_escape: bool = True,
         key_repeat: tuple[int, int] | None = (400, 40),
+        always_redraw: bool = False,
     ) -> None:
         """Configure the app. The window is not created until :meth:`run`.
 
@@ -54,11 +55,16 @@ class App:
             theme: Colours/fonts for all widgets; defaults to
                 :data:`~pygame_gui_lib.theme.DEFAULT_THEME`.
             fps: Frame-rate cap.
-            background: Colour cleared each frame; defaults to the theme's background.
+            background: Colour cleared each frame a redraw happens; defaults to the
+                theme's background.
             resizable: Allow the window to be resized by the user.
             quit_on_escape: Close the app when Escape is pressed.
             key_repeat: ``(delay_ms, interval_ms)`` for held keys, which text editing needs.
                 Pass ``None`` to leave Pygame's default (no repeat) alone.
+            always_redraw: Draw and present every single frame, even when nothing changed.
+                By default the app skips idle frames, which cuts CPU use several-fold;
+                turn this on if you draw from somewhere that can't call
+                :meth:`Widget.request_redraw <pygame_gui_lib.widget.Widget.request_redraw>`.
         """
         self.size: tuple[int, int] = size
         self.title: str = title
@@ -68,6 +74,7 @@ class App:
         self.resizable: bool = resizable
         self.quit_on_escape: bool = quit_on_escape
         self.key_repeat: tuple[int, int] | None = key_repeat
+        self.always_redraw: bool = always_redraw
 
         self.focused: Widget | None = None
         """The widget holding keyboard focus, if any. Set it via :meth:`set_focus`."""
@@ -83,6 +90,8 @@ class App:
         # Link the root directly so widgets can resolve the app (and theme) before run().
         self.root._app = self  # pyright: ignore[reportPrivateUsage]
         self._screen: pygame.Surface | None = None
+        # Start dirty so the very first frame is painted.
+        self._dirty: bool = True
 
     @property
     def screen(self) -> pygame.Surface:
@@ -114,6 +123,7 @@ class App:
         if widget is not None:
             widget.focused = True
             widget.on_focus()
+        self._dirty = True  # focus rings and carets are visible state
 
     # -- Running --------------------------------------------------------------
 
@@ -134,16 +144,42 @@ class App:
 
         while self.running:
             dt = self.clock.tick(self.fps) / 1000.0
-            for event in pygame.event.get():
-                self._dispatch(event)
+            self._pump_events()
             self.root.update(dt)
-            self._screen.fill(self.background)
-            self.root.draw(self._screen)
-            self.draw_overlays(self._screen)
-            pygame.display.flip()
+
+            if self._dirty or self.always_redraw:
+                # Clear before drawing, not after: a widget that invalidates itself from
+                # its own draw() should get another frame rather than be swallowed.
+                self._dirty = False
+                self._screen.fill(self.background)
+                self.root.draw(self._screen)
+                self.draw_overlays(self._screen)
+                pygame.display.flip()
 
         self.root.unmount()
         pygame.quit()
+
+    def request_redraw(self) -> None:
+        """Mark the next frame as needing to be drawn and presented.
+
+        Widgets normally call
+        :meth:`Widget.request_redraw <pygame_gui_lib.widget.Widget.request_redraw>`,
+        which forwards here.
+        """
+        self._dirty = True
+
+    def _pump_events(self) -> None:
+        """Drain the event queue and hand each event to the widget tree.
+
+        Receiving *any* event marks the frame dirty. A hover, a keystroke, a resize, the
+        window being uncovered — all of them can change what belongs on screen, and
+        deciding that centrally means no widget has to remember to report input-driven
+        state changes. That bookkeeping is exactly what rots in hand-written dirty
+        tracking, and getting it wrong shows up as a window that won't repaint.
+        """
+        for event in pygame.event.get():
+            self._dirty = True
+            self._dispatch(event)
 
     def quit(self) -> None:
         """Ask the main loop to stop after the current frame."""

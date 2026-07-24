@@ -70,9 +70,39 @@ Run `demo/custom_widget.py` for a fuller version of this.
   lets you start an interaction inside the widget (like a drag) and still get the release
   even if the pointer has moved off — see how `Slider` tracks dragging.
 - **Read colours and fonts from `self.theme`** instead of hard-coding them, so your widget
-  respects the app's theme. Use [`get_font`](widgets.md#get_font) for text.
-- **Keep `draw` cheap.** It runs every frame. Cache expensive results (a rendered text
-  surface, say) and invalidate the cache when inputs change, the way `Label` does.
+  respects the app's theme. Use [`render_text`](widgets.md#render_text) to draw text — it
+  caches the rasterised surface for you.
+- **Call `request_redraw()` when you change appearance outside of event handling.** The app
+  skips drawing on frames where nothing changed, and it already treats every input event as
+  a change — so `on_*` hooks and signal handlers need nothing. Animating in `update(dt)`,
+  or updating from a timer or worker thread, does. See below.
+- **Keep `draw` cheap.** Cache expensive results (a scaled image, say) and invalidate the
+  cache when inputs change, the way `Label` does.
+
+## Animating
+
+`update(dt)` runs every frame with the seconds elapsed since the last one. Because the app
+only draws frames that something asked for, a widget that moves under its own steam has to
+say so:
+
+```python
+class Spinner(Widget):
+    def __init__(self, rect):
+        super().__init__(rect)
+        self.angle = 0.0
+        self.spinning = True
+
+    def update(self, dt: float) -> None:
+        if not self.spinning:
+            return            # idle: don't ask for redraws, don't burn CPU
+        self.angle = (self.angle + 180 * dt) % 360
+        self.request_redraw()
+```
+
+If you forget, the symptom is distinctive: the state advances correctly but the window
+doesn't visibly change until you move the mouse over it. `demo/animation.py` shows the
+pattern, including going quiet while paused. As a blunt fallback, `App(always_redraw=True)`
+draws every frame unconditionally.
 
 ## Accepting keyboard focus
 

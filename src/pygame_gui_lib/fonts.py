@@ -1,18 +1,35 @@
-"""Cached font loading.
+"""Cached font loading and text rasterisation.
 
 Creating :class:`pygame.font.Font` objects is relatively expensive, and the font
 subsystem must be initialised before use. :func:`get_font` handles both: it lazily calls
 ``pygame.font.init()`` and memoises fonts by their parameters, so widgets can call it
 freely on every frame without a performance cost.
+
+Rasterising a string is the more expensive half — roughly 4 µs per call, which dominates
+the cost of drawing a small widget. :func:`render_text` memoises the resulting surfaces
+too, so a button whose label never changes rasterises its text exactly once.
 """
 
 from __future__ import annotations
 
 import pygame
+from pygame.typing import ColorLike
 
 # Keyed by (name, size, bold, italic).
 _FontKey = tuple[str | None, int, bool, bool]
 _font_cache: dict[_FontKey, pygame.font.Font] = {}
+
+# Keyed by (text, font key, RGBA colour).
+_TextKey = tuple[str, _FontKey, tuple[int, int, int, int]]
+_text_cache: dict[_TextKey, pygame.Surface] = {}
+
+TEXT_CACHE_LIMIT = 512
+"""How many rendered strings to keep before dropping the cache and starting over.
+
+Text that changes every frame (a clock, a value readout) would otherwise grow the cache
+without bound. Clearing wholesale is cheap and keeps the common case — a handful of
+static labels — free of bookkeeping.
+"""
 
 
 def get_font(
@@ -51,6 +68,56 @@ def get_font(
     return font
 
 
+def render_text(
+    text: str,
+    size: int = 20,
+    name: str | None = None,
+    *,
+    color: ColorLike = (255, 255, 255),
+    bold: bool = False,
+    italic: bool = False,
+) -> pygame.Surface:
+    """Return a cached surface with ``text`` rasterised in the given font and colour.
+
+    This is what widgets should call instead of ``get_font(...).render(...)``: repeated
+    calls with the same arguments hand back the same surface instead of rasterising the
+    string again. Text is always antialiased and the surface has a transparent background.
+
+    Args:
+        text: The string to rasterise.
+        size: Point size in pixels.
+        name: A system font name, or ``None`` for Pygame's bundled default font.
+        color: Text colour, as anything Pygame accepts.
+        bold: Render the font bold.
+        italic: Render the font italic.
+
+    Returns:
+        A **shared** surface. Blit it, but never draw onto it or change its alpha —
+        every caller with the same arguments holds the same object.
+    """
+    font_key: _FontKey = (name, size, bold, italic)
+    # Normalise the colour so ``"red"``, ``(255, 0, 0)`` and ``Color(255, 0, 0)`` all
+    # land on the same cache entry.
+    rgba = pygame.Color(color)
+    key: _TextKey = (text, font_key, (rgba.r, rgba.g, rgba.b, rgba.a))
+    surface = _text_cache.get(key)
+    if surface is None:
+        surface = get_font(size, name, bold=bold, italic=italic).render(text, True, color)
+        if len(_text_cache) >= TEXT_CACHE_LIMIT:
+            _text_cache.clear()
+        _text_cache[key] = surface
+    return surface
+
+
+def clear_text_cache() -> None:
+    """Drop all cached text surfaces.
+
+    Needed after ``pygame.quit()``, since surfaces from a finished session are invalid.
+    """
+    _text_cache.clear()
+
+
 def clear_font_cache() -> None:
-    """Drop all cached fonts. Mainly useful in tests."""
+    """Drop all cached fonts *and* rendered text. Mainly useful in tests."""
     _font_cache.clear()
+    clear_text_cache()

@@ -35,18 +35,25 @@ def synthetic_events(app: App) -> Iterator[pygame.event.Event]:
 
 
 def run_a_few_frames(app: App) -> None:
-    """Stand-in for App.run that returns instead of blocking on a window."""
+    """Stand-in for App.run that returns instead of blocking on a window.
+
+    It mirrors the real loop's dirty-frame handling, so a demo that changes state without
+    calling ``request_redraw`` gets exercised the same way it would misbehave for real.
+    """
     app._screen = pygame.display.set_mode(app.size)  # pyright: ignore[reportPrivateUsage]
     app.running = True
     app.root.mount(app)
     for _ in range(3):
         for event in synthetic_events(app):
+            app._dirty = True  # pyright: ignore[reportPrivateUsage]
             app._dispatch(event)  # pyright: ignore[reportPrivateUsage]
         app.root.update(0.016)
-        screen = app.screen
-        screen.fill(app.background)
-        app.root.draw(screen)
-        app.draw_overlays(screen)
+        if app._dirty or app.always_redraw:  # pyright: ignore[reportPrivateUsage]
+            app._dirty = False  # pyright: ignore[reportPrivateUsage]
+            screen = app.screen
+            screen.fill(app.background)
+            app.root.draw(screen)
+            app.draw_overlays(screen)
     app.root.unmount()
     app.running = False
 
@@ -65,6 +72,32 @@ def test_demo_runs(demo_path: Path) -> None:
         module.main()
     finally:
         App.run = original_run  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_the_animation_demo_keeps_asking_to_be_redrawn() -> None:
+    """A demo that animates in update() must request redraws or it freezes on screen.
+
+    Nothing else catches this: it still renders correctly whenever a frame does happen.
+    """
+    spec = importlib.util.spec_from_file_location("demo_animation", DEMO_DIR / "animation.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    app = App((400, 300))
+    bouncer = app.add(module.Bouncer((0, 0, 400, 300), count=3))
+    app.running = True
+    app.root.mount(app)
+
+    app._dirty = False  # pyright: ignore[reportPrivateUsage]
+    app.root.update(0.016)
+    assert app._dirty is True  # pyright: ignore[reportPrivateUsage]
+
+    # Paused, it should go quiet again rather than burn a redraw every frame.
+    bouncer.paused = True
+    app._dirty = False  # pyright: ignore[reportPrivateUsage]
+    app.root.update(0.016)
+    assert app._dirty is False  # pyright: ignore[reportPrivateUsage]
 
 
 def test_every_demo_is_listed_in_the_readme() -> None:

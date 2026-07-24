@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 
 import pygame
 
-from ..fonts import get_font
+from ..fonts import render_text
 from ..layout import Column
 from ..signal import Signal
 from ..widget import Widget
@@ -57,7 +57,7 @@ class RadioButton(Widget):
         right = self.rect.x + self.dial_size
         if self.label:
             size = self.font_size if self.font_size is not None else theme.font_size
-            text = get_font(size, theme.font_name).render(self.label, True, theme.text)
+            text = render_text(self.label, size, theme.font_name, color=theme.text)
             text_x = right + 8
             surface.blit(text, (text_x, center[1] - text.get_height() // 2))
             right = text_x + text.get_width()
@@ -139,4 +139,5 @@ class RadioGroup(Column):
         for child in self.children:
             if isinstance(child, RadioButton):
                 child.selected = child.label == option
+        self.request_redraw()
         self.changed.emit(option)

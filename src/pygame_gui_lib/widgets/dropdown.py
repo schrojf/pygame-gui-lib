@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 
 import pygame
 
-from ..fonts import get_font
+from ..fonts import render_text
 from ..signal import Signal
 from ..widget import Widget
 
@@ -71,6 +71,7 @@ class Dropdown(Widget):
     def value(self, option: str) -> None:
         if option in self.options and option != self._value:
             self._value = option
+            self.request_redraw()
             self.changed.emit(option)
 
     @property
@@ -91,6 +92,7 @@ class Dropdown(Widget):
         )
         if not opened:
             self._hover_index = -1
+        self.request_redraw()
 
     def on_blur(self) -> None:
         self._set_open(False)
@@ -140,19 +142,18 @@ class Dropdown(Widget):
     def draw(self, surface: pygame.Surface) -> None:
         theme = self.theme
         size = self.font_size if self.font_size is not None else theme.font_size
-        font = get_font(size, theme.font_name)
         box = self._box_rect()
 
         pygame.draw.rect(surface, theme.surface, box, border_radius=theme.radius)
         border = theme.primary if (self.hovered or self._open) else theme.border
         pygame.draw.rect(surface, border, box, width=2, border_radius=theme.radius)
 
-        label = font.render(self._value, True, theme.text)
+        label = render_text(self._value, size, theme.font_name, color=theme.text)
         surface.blit(label, (box.x + self.padding, box.centery - label.get_height() // 2))
         self._draw_arrow(surface, box, theme.text_muted)
 
         if self._open:
-            self._draw_options(surface, font)
+            self._draw_options(surface, size)
 
     def _draw_arrow(self, surface: pygame.Surface, box: pygame.Rect, color: object) -> None:
         cx = box.right - self.padding - 5
@@ -162,7 +163,7 @@ class Dropdown(Widget):
             points = [(cx - 5, cy + 3), (cx + 5, cy + 3), (cx, cy - 4)]
         pygame.draw.polygon(surface, color, points)  # pyright: ignore[reportArgumentType]
 
-    def _draw_options(self, surface: pygame.Surface, font: pygame.font.Font) -> None:
+    def _draw_options(self, surface: pygame.Surface, size: int) -> None:
         theme = self.theme
         popup = pygame.Rect(
             self.rect.x,
@@ -179,7 +180,7 @@ class Dropdown(Widget):
             elif option == self._value:
                 pygame.draw.rect(surface, theme.primary_active, row)
             color = theme.on_primary if index == self._hover_index else theme.text
-            text = font.render(option, True, color)
+            text = render_text(option, size, theme.font_name, color=color)
             surface.blit(text, (row.x + self.padding, row.centery - text.get_height() // 2))
 
         pygame.draw.rect(surface, theme.border, popup, width=2, border_radius=theme.radius)

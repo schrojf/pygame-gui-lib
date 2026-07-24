@@ -56,6 +56,7 @@ class Label(Widget):
         if value != self._text:
             self._text = value
             self._surface = None  # invalidate cache
+            self.request_redraw()
 
     @property
     def color(self) -> ColorLike | None:
@@ -65,6 +66,7 @@ class Label(Widget):
     def color(self, value: ColorLike | None) -> None:
         self._color = value
         self._surface = None
+        self.request_redraw()
 
     def _render(self) -> pygame.Surface:
         theme = self.theme

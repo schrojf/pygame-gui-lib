@@ -133,6 +133,24 @@ class Widget:
     def on_blur(self) -> None:
         """Called when this widget loses focus."""
 
+    # -- Redrawing ------------------------------------------------------------
+
+    def request_redraw(self) -> None:
+        """Tell the app this widget's appearance changed, so the next frame is drawn.
+
+        The app skips drawing entirely on frames where nothing changed, which is what
+        keeps an idle window cheap. It already treats every input event as a change, so
+        anything you do in an ``on_*`` hook — or in a handler connected to a widget's
+        signal — is covered automatically.
+
+        Call this when you change what a widget looks like *outside* of event handling:
+        from :meth:`update` (an animation), a timer, or a worker thread. Built-in widgets
+        already do it for you; see :doc:`/architecture` for the full rule.
+        """
+        app = self.app
+        if app is not None:
+            app.request_redraw()
+
     # -- Layout ---------------------------------------------------------------
 
     @property
