@@ -7,7 +7,7 @@ Repository = "https://github.com/schrojf/pygame-gui-lib"
 
 [project]
 name = "pygame-gui-lib"
-description = "Universal GUI widget library build with Pygame"
+description = "A small, typed GUI widget library for Pygame (pygame-ce) — a window, a main loop, and composable themeable widgets."
 authors = [
     { name="Viliam Schrojf", email="viliam@schrojf.sk" },
 ]

@@ -38,10 +38,18 @@ uv sync
 uv run pygame-gui-lib   # opens the built-in widget gallery
 ```
 
-To use it inside another uv project, add it as a path or git dependency:
+To use it inside another uv project, add it as a git dependency, pinned to a release tag:
 
 ```shell
-uv add /path/to/pygame-gui-lib
+uv add "pygame-gui-lib @ git+https://github.com/schrojf/pygame-gui-lib@v0.1.0"
+```
+
+Pinning to a tag matters: the version is derived from git tags, so an untagged
+reference resolves to a `0.0.0.devN+<sha>` placeholder instead of a real version.
+A local checkout works too, for developing the two side by side:
+
+```shell
+uv add --editable /path/to/pygame-gui-lib
 ```
 
 (See [docs/installation.md](docs/installation.md) for installing uv and Python itself.)
