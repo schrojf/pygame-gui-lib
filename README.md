@@ -104,6 +104,7 @@ whose entire sidebar is stock widgets and whose image canvas is a custom `Widget
 | `RadioGroup` | Mutually exclusive options | `changed(str)` |
 | `Dropdown` | A select box that opens a list | `changed(str)` |
 | `ProgressBar` | Progress of a running task | — |
+| `ImageView` | A surface scaled to fit, letterboxed | — |
 | `FpsCounter` | A frame-rate overlay | — |
 
 Plus a layout system so you never hand-compute coordinates: `Dock` for app regions

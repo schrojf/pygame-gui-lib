@@ -6,6 +6,7 @@ from .button import Button
 from .checkbox import Checkbox
 from .dropdown import Dropdown
 from .fps_counter import FpsCounter
+from .image_view import ImageView
 from .label import Label
 from .panel import Panel
 from .progress_bar import ProgressBar
@@ -18,6 +19,7 @@ __all__ = [
     "Checkbox",
     "Dropdown",
     "FpsCounter",
+    "ImageView",
     "Label",
     "Panel",
     "ProgressBar",

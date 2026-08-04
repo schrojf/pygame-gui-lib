@@ -6,7 +6,7 @@ Everything in the public API is importable directly from `pygame_gui_lib`:
 from pygame_gui_lib import (
     App, Widget, Container, Signal, get_font, render_text,
     Theme, DEFAULT_THEME, DARK, LIGHT, GRAPHITE, HIGH_CONTRAST, THEMES, palette,
-    Label, Panel, Button, Checkbox, Slider, FpsCounter,
+    Label, Panel, Button, Checkbox, Slider, FpsCounter, ImageView,
     TextInput, RadioGroup, RadioButton, Dropdown,
     Row, Column, spacer,
 )
@@ -341,6 +341,44 @@ bar.text = f"{done} / {len(jobs)}"
 A `maximum` of `0` or less renders as empty rather than dividing by zero. Setting `value`
 or `text` schedules a repaint, so driving a bar from a worker thread's messages works
 without calling `request_redraw()` yourself — see `demo/progress_batch.py`.
+
+---
+
+## ImageView
+
+```python
+ImageView(rect=(0, 0, 320, 240), *, image=None, message="", padding=0,
+          background=None, border=True, smooth=True)
+```
+
+Draws a `pygame.Surface` scaled to fit, keeping its aspect ratio. The image is centred
+and letterboxed, so the widget's rect stays put whatever shape you hand it.
+
+| Member | Description |
+| --- | --- |
+| `image` | The surface on show, or `None`. Setting it rescales and repaints. |
+| `image_rect` | Where the scaled image lands on screen; empty while there is no image. |
+| `message` | Placeholder text shown while `image` is `None`. Newlines are honoured. |
+| `padding` | Inner margin kept clear around the image. |
+| `smooth` | Scale smoothly. Turn off for pixel art or a speed win. |
+
+```python
+view = app.add(ImageView((20, 20, 480, 320), message="Nothing loaded yet."))
+view.image = pygame.image.load("shoe.png").convert()
+```
+
+Scaling happens once per assignment rather than once per frame, so a static image costs
+nothing to keep on screen, and a resized window rescales once.
+
+Frames from OpenCV or any other numpy source arrive through `pygame.image.frombuffer`:
+
+```python
+scaled = cv2.resize(frame, (w, h))   # far faster than scaling in pygame
+view.image = pygame.image.frombuffer(scaled.data, (w, h), "BGR").convert()
+```
+
+Use `image_rect` to map a click back to a pixel in the original image, since the widget
+rect includes the letterbox bars and the image rect does not.
 
 ---
 
