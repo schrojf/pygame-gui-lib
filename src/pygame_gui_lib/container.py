@@ -110,6 +110,11 @@ class Container(Widget):
             return False
         # Top-most (last drawn) child gets first refusal on the event.
         for child in reversed(self.children):
+            # Overlay children are skipped here exactly as they are in draw(): the app
+            # offered them the event first, in its own pass, so that a pop-up painted
+            # over a widget also takes the click away from it.
+            if child.overlay:
+                continue
             if child.handle_event(event):
                 return True
         return False

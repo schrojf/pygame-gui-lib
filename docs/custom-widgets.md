@@ -139,7 +139,8 @@ close or commit something.
 
 Tree order normally decides what covers what. If your widget opens something that must
 paint above everything else, set `overlay = True` while it's open: containers skip overlay
-children, and the app draws them last. Grow `rect` too so clicks land on the pop-up, and
+children, and the app draws them last *and* offers them input first, so the pop-up takes
+clicks from whatever it covers. Grow `rect` too so clicks land on the pop-up, and
 override `layout_size` to keep reporting the collapsed size so layout containers don't
 reflow around it. `Dropdown` is the worked example.
 

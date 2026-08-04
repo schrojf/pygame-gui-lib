@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pygame
 
-from pygame_gui_lib import App, Dropdown, RadioButton, RadioGroup
-from tests.support import mouse_down, mouse_move
+from pygame_gui_lib import App, Button, Dropdown, RadioButton, RadioGroup, Slider
+from tests.support import mouse_down, mouse_move, mouse_up
 
 # -- RadioGroup ---------------------------------------------------------------
 
@@ -136,3 +136,69 @@ def test_dropdown_draws_open_and_closed(surface: pygame.Surface) -> None:
     dd.draw(surface)
     app._dispatch(mouse_down((10, 10)))
     dd.draw(surface)
+
+
+# -- Open dropdowns must win the click over whatever they cover ---------------
+
+
+def test_open_dropdown_option_beats_a_widget_underneath() -> None:
+    """An open list is drawn on top, so it must also get the click first.
+
+    The button is added *after* the dropdown, so plain reverse-insertion dispatch
+    offers it the event first even though the open list is painted over it.
+    """
+    app = App((300, 300))
+    dropdown = app.add(Dropdown(["one", "two", "three"], (0, 0, 200, 40)))
+    clicks: list[str] = []
+    button = app.add(Button("Under", (0, 80, 200, 40), on_click=lambda: clicks.append("button")))
+
+    app._dispatch(mouse_down((20, 20)))  # open the list
+    assert dropdown.is_open
+
+    # Option index 1 spans y=80..120, exactly where the button sits.
+    app._dispatch(mouse_down((20, 100)))
+    app._dispatch(mouse_up((20, 100)))
+
+    assert dropdown.value == "two", "the option under the pointer should have been selected"
+    assert clicks == [], "the covered button must not receive the click"
+    assert button.enabled
+
+
+def test_open_dropdown_swallows_a_press_on_a_covered_slider() -> None:
+    app = App((300, 300))
+    dropdown = app.add(Dropdown(["one", "two", "three"], (0, 0, 200, 40)))
+    slider = app.add(Slider(0.0, 1.0, 0.5, (0, 80, 200, 40)))
+
+    app._dispatch(mouse_down((20, 20)))
+    app._dispatch(mouse_down((180, 100)))  # far right, would drag the slider to ~1.0
+
+    assert dropdown.value == "two"
+    assert slider.value == 0.5, "the covered slider must not have been dragged"
+
+
+def test_click_outside_an_open_dropdown_still_reaches_the_widget_there() -> None:
+    """Closing the list must not eat clicks aimed elsewhere on screen."""
+    app = App((300, 300))
+    dropdown = app.add(Dropdown(["one", "two", "three"], (0, 0, 200, 40)))
+    clicks: list[str] = []
+    app.add(Button("Aside", (0, 220, 200, 40), on_click=lambda: clicks.append("button")))
+
+    app._dispatch(mouse_down((20, 20)))
+    assert dropdown.is_open
+    app._dispatch(mouse_down((20, 240)))
+    app._dispatch(mouse_up((20, 240)))
+
+    assert not dropdown.is_open
+    assert dropdown.value == "one", "selection should be unchanged"
+    assert clicks == ["button"], "the widget actually under the pointer should fire"
+
+
+def test_a_closed_dropdown_does_not_block_widgets_below_it() -> None:
+    app = App((300, 300))
+    app.add(Dropdown(["one", "two", "three"], (0, 0, 200, 40)))
+    clicks: list[str] = []
+    app.add(Button("Under", (0, 80, 200, 40), on_click=lambda: clicks.append("button")))
+
+    app._dispatch(mouse_down((20, 100)))
+    app._dispatch(mouse_up((20, 100)))
+    assert clicks == ["button"]

@@ -247,9 +247,22 @@ class App:
         Containers skip these children during the normal pass, so pop-ups (an open
         dropdown list) are never covered by widgets added after them.
         """
-        for widget in self.root.walk():
-            if widget.overlay and widget.visible:
-                widget.draw(surface)
+        for widget in self._overlays():
+            widget.draw(surface)
+
+    def _overlays(self) -> list[Widget]:
+        """Visible overlay widgets, in draw order (the last one ends up on top)."""
+        return [widget for widget in self.root.walk() if widget.overlay and widget.visible]
+
+    def _dispatch_overlays(self, event: pygame.event.Event) -> bool:
+        """Offer an event to overlay widgets, top-most first.
+
+        This is the exact mirror of :meth:`draw_overlays`. A widget drawn above another
+        must also take input from it, or a pop-up ends up painted over a button that
+        still receives the click — containers alone cannot arrange that, because they
+        dispatch in insertion order and the pop-up may have been added first.
+        """
+        return any(widget.handle_event(event) for widget in reversed(self._overlays()))
 
     def _dispatch(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
@@ -272,4 +285,7 @@ class App:
             and not self.focused.rect.collidepoint(event.pos)
         ):
             self.set_focus(None)
+        # Overlays first, matching the draw order; the tree skips them in its own pass.
+        if self._dispatch_overlays(event):
+            return
         self.root.handle_event(event)

@@ -52,7 +52,8 @@ has to reason about nested coordinate spaces.
 `Container.handle_event` offers an event to its children in **reverse insertion order** —
 the last-added child is drawn on top, so it gets first refusal on the event. A hook that
 returns `True` **consumes** the event and dispatching stops; `False` lets it fall through
-to the widget behind.
+to the widget behind. Children marked `overlay` are the exception: the app has already
+offered them the event before this pass, so containers skip them (see [Overlays](#overlays)).
 
 ```
 root
@@ -97,11 +98,22 @@ What the app *does* track is whether a frame needs drawing at all — see
 ### Overlays
 
 Tree order decides what covers what, which is wrong for pop-ups: an open dropdown must
-paint over widgets added after it. So a widget can set `overlay = True`, and then:
+paint over widgets added after it. So a widget can set `overlay = True`, and then, for
+**drawing**:
 
 - its container **skips** it during the normal draw pass, and
 - `App.draw_overlays` draws it after everything else, walking the tree via
   `Container.walk()`.
+
+**Input is the exact mirror**, and it has to be. A widget drawn above another must also
+take the click from it, or the pop-up is painted over a button that still reacts:
+
+- `App._dispatch_overlays` offers the event to overlay widgets **first**, top-most first,
+  and
+- containers **skip** overlay children in their own pass, just as they do when drawing.
+
+Containers cannot arrange this by themselves, because they dispatch in insertion order and
+the pop-up may well have been added *before* whatever it now covers.
 
 `Dropdown` sets this only while its list is open. It also grows its `rect` while open so
 clicks land on the list, and reports the unchanged closed size via `layout_size` so layout

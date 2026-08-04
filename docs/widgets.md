@@ -91,7 +91,7 @@ The base class for everything. You rarely instantiate it directly; you subclass 
 | `enabled` | If `False`, still drawn but gets no input. |
 | `hovered` | Whether the pointer is over `rect` (maintained for you). |
 | `focusable` / `focused` | Whether the widget accepts, and currently holds, keyboard focus. |
-| `overlay` | If `True`, drawn last by the app instead of in tree order (for pop-ups). |
+| `overlay` | If `True`, drawn last by the app *and* offered input first, instead of in tree order (for pop-ups). |
 | `layout_size` | Size layout containers reserve; defaults to `rect.size`. |
 | `parent` / `app` / `theme` | The owning container, app, and resolved theme. |
 
@@ -117,7 +117,9 @@ Container(rect=(0, 0, 0, 0), *, visible=True, enabled=True)
 
 A widget that owns children and forwards the frame lifecycle to them. Children are **drawn
 in insertion order** (later on top) and **offered events in reverse** (top-most first),
-stopping at the first that consumes the event.
+stopping at the first that consumes the event. Children marked `overlay` are skipped in
+both passes: the app draws them last and offers them input first, so a pop-up both covers
+and takes clicks from whatever is beneath it.
 
 | Method | Description |
 | --- | --- |
