@@ -33,7 +33,7 @@ One of everything, from `uv run pygame-gui-lib`:
 ```python
 App(size=(800, 600), *, title="pygame-gui-lib", theme=None, fps=60,
     background=None, resizable=False, quit_on_escape=True,
-    key_repeat=(400, 40), always_redraw=False)
+    key_repeat=(400, 40), always_redraw=False, tooltip_delay=0.5)
 ```
 
 The window and main loop, and the root of the widget tree.
@@ -73,6 +73,22 @@ or a worker thread needs `request_redraw()` — see
 [Redrawing](architecture.md#redrawing). `always_redraw=True` turns the optimisation off and
 draws unconditionally.
 
+### Tooltips
+
+Set `widget.tooltip = "..."` (or pass `tooltip=...` to the widgets that accept it —
+`Label`, `Button`, `Checkbox`, `Dropdown`, `Slider`, `TextInput`) and the app shows it in a
+floating box once the pointer rests on that widget for `tooltip_delay` seconds (0.5 by
+default):
+
+```python
+slider = column.add(Slider(0, 100, tooltip="How much of the effect to apply."))
+```
+
+The box wraps long text, sits below the widget (flipping above it if that would run off
+the window), and is hidden while any mouse button is held — so it never covers a drag
+already in progress. There is nothing to opt into beyond setting the attribute; the app
+tracks the hover timer and draws the box for you.
+
 ---
 
 ## Widget
@@ -92,6 +108,7 @@ The base class for everything. You rarely instantiate it directly; you subclass 
 | `hovered` | Whether the pointer is over `rect` (maintained for you). |
 | `focusable` / `focused` | Whether the widget accepts, and currently holds, keyboard focus. |
 | `overlay` | If `True`, drawn last by the app *and* offered input first, instead of in tree order (for pop-ups). |
+| `tooltip` | Text shown in a floating box after the pointer rests on this widget; see [Tooltips](#tooltips). `None` (default) shows nothing. |
 | `layout_size` | Size layout containers reserve; defaults to `rect.size`. |
 | `parent` / `app` / `theme` | The owning container, app, and resolved theme. |
 

@@ -32,6 +32,7 @@ class Button(Widget):
         *,
         on_click: Callable[[], object] | None = None,
         font_size: int | None = None,
+        tooltip: str | None = None,
     ) -> None:
         """Create a button.
 
@@ -40,8 +41,9 @@ class Button(Widget):
             rect: Position and size in screen pixels.
             on_click: Optional handler connected to :attr:`clicked` for convenience.
             font_size: Label point size; defaults to the theme's ``font_size``.
+            tooltip: Text shown in a floating box once the pointer rests on the button.
         """
-        super().__init__(rect)
+        super().__init__(rect, tooltip=tooltip)
         self.text = text
         self.font_size = font_size
         self.clicked: Signal[[]] = Signal()

@@ -28,6 +28,7 @@ class Checkbox(Widget):
         box_size: int = 22,
         on_toggle: Callable[[bool], object] | None = None,
         font_size: int | None = None,
+        tooltip: str | None = None,
     ) -> None:
         """Create a checkbox.
 
@@ -38,8 +39,9 @@ class Checkbox(Widget):
             box_size: Side length of the square box in pixels.
             on_toggle: Optional handler connected to :attr:`toggled` for convenience.
             font_size: Label point size; defaults to the theme's ``font_size``.
+            tooltip: Text shown in a floating box once the pointer rests on the checkbox.
         """
-        super().__init__((pos[0], pos[1], box_size, box_size))
+        super().__init__((pos[0], pos[1], box_size, box_size), tooltip=tooltip)
         self.label = label
         self.box_size = box_size
         self.font_size = font_size

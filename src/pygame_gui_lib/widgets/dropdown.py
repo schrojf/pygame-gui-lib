@@ -32,6 +32,7 @@ class Dropdown(Widget):
         on_change: Callable[[str], object] | None = None,
         font_size: int | None = None,
         padding: int = 10,
+        tooltip: str | None = None,
     ) -> None:
         """Create a dropdown.
 
@@ -42,8 +43,9 @@ class Dropdown(Widget):
             on_change: Optional handler connected to :attr:`changed`.
             font_size: Text size; defaults to the theme's ``font_size``.
             padding: Inner horizontal padding in pixels.
+            tooltip: Text shown in a floating box once the pointer rests on the closed box.
         """
-        super().__init__(rect)
+        super().__init__(rect, tooltip=tooltip)
         self.focusable = True
         self.options = list(options)
         self.font_size = font_size

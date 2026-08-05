@@ -39,6 +39,7 @@ class Widget:
         *,
         visible: bool = True,
         enabled: bool = True,
+        tooltip: str | None = None,
     ) -> None:
         """Create a widget.
 
@@ -47,12 +48,23 @@ class Widget:
                 rect (an ``(x, y, w, h)`` tuple, a :class:`pygame.Rect`, ...).
             visible: If ``False`` the widget is neither drawn nor sent events.
             enabled: If ``False`` the widget is drawn but receives no input.
+            tooltip: Text shown in a floating box once the pointer rests on this widget;
+                see :attr:`tooltip`.
         """
         self.rect: pygame.Rect = pygame.Rect(rect)
         self.visible: bool = visible
         self.enabled: bool = enabled
         self.hovered: bool = False
         """Whether the pointer is currently over :attr:`rect` (kept up to date for you)."""
+        self.tooltip: str | None = tooltip
+        """Help text shown near this widget after the pointer rests on it a while.
+
+        ``None`` (the default) shows nothing. The owning :class:`~pygame_gui_lib.app.App`
+        handles the hover timer, wrapping, positioning and drawing; a widget only needs to
+        set this attribute. Showing is suppressed while any mouse button is held, so it
+        never covers a drag in progress. Set it any time, including from a running app —
+        there is nothing to re-register.
+        """
         self.focusable: bool = False
         """Set ``True`` in a subclass that accepts keyboard focus (e.g. a text field)."""
         self.focused: bool = False

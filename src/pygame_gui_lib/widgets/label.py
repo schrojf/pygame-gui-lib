@@ -31,6 +31,7 @@ class Label(Widget):
         font_name: str | None = None,
         bold: bool = False,
         italic: bool = False,
+        tooltip: str | None = None,
     ) -> None:
         """Create a label with its top-left corner at ``pos``.
 
@@ -42,8 +43,9 @@ class Label(Widget):
             font_name: System font name; defaults to the theme's ``font_name``.
             bold: Render bold.
             italic: Render italic.
+            tooltip: Text shown in a floating box once the pointer rests on the label.
         """
-        super().__init__((pos[0], pos[1], 0, 0))
+        super().__init__((pos[0], pos[1], 0, 0), tooltip=tooltip)
         self._text = text
         self._color = color
         self._font_size = font_size

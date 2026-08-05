@@ -37,6 +37,7 @@ class TextInput(Widget):
         on_submit: Callable[[str], object] | None = None,
         font_size: int | None = None,
         padding: int = 8,
+        tooltip: str | None = None,
     ) -> None:
         """Create a text field.
 
@@ -49,8 +50,9 @@ class TextInput(Widget):
             on_submit: Optional handler connected to :attr:`submitted`.
             font_size: Text size; defaults to the theme's ``font_size``.
             padding: Inner horizontal padding in pixels.
+            tooltip: Text shown in a floating box once the pointer rests on the field.
         """
-        super().__init__(rect)
+        super().__init__(rect, tooltip=tooltip)
         self.focusable = True
         self.placeholder = placeholder
         self.max_length = max_length

@@ -27,6 +27,7 @@ class Slider(Widget):
         *,
         step: float | None = None,
         on_change: Callable[[float], object] | None = None,
+        tooltip: str | None = None,
     ) -> None:
         """Create a slider.
 
@@ -37,8 +38,10 @@ class Slider(Widget):
             rect: Position and size in screen pixels.
             step: If given, values snap to multiples of this above ``minimum``.
             on_change: Optional handler connected to :attr:`changed` for convenience.
+            tooltip: Text shown in a floating box once the pointer rests on the slider.
+                Suppressed while dragging, so it never covers the value being set.
         """
-        super().__init__(rect)
+        super().__init__(rect, tooltip=tooltip)
         self.minimum = float(minimum)
         self.maximum = float(maximum)
         self.step = step

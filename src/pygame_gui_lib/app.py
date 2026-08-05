@@ -26,7 +26,11 @@ from .container import Container
 from .fonts import clear_font_cache
 from .signal import Signal
 from .theme import DEFAULT_THEME, Theme
+from .tooltip import draw_tooltip
 from .widget import Widget
+
+TOOLTIP_DELAY = 0.5
+"""Seconds the pointer must rest on a widget before its tooltip appears."""
 
 W = TypeVar("W", bound=Widget)
 
@@ -46,6 +50,7 @@ class App:
         quit_on_escape: bool = True,
         key_repeat: tuple[int, int] | None = (400, 40),
         always_redraw: bool = False,
+        tooltip_delay: float = TOOLTIP_DELAY,
     ) -> None:
         """Configure the app. The window is not created until :meth:`run`.
 
@@ -65,6 +70,9 @@ class App:
                 By default the app skips idle frames, which cuts CPU use several-fold;
                 turn this on if you draw from somewhere that can't call
                 :meth:`Widget.request_redraw <pygame_gui_lib.widget.Widget.request_redraw>`.
+            tooltip_delay: Seconds the pointer must rest on a widget with
+                :attr:`Widget.tooltip <pygame_gui_lib.widget.Widget.tooltip>` set before
+                it appears.
         """
         self.size: tuple[int, int] = size
         self.title: str = title
@@ -77,6 +85,10 @@ class App:
         self.quit_on_escape: bool = quit_on_escape
         self.key_repeat: tuple[int, int] | None = key_repeat
         self.always_redraw: bool = always_redraw
+        self.tooltip_delay: float = tooltip_delay
+
+        self._tooltip_target: Widget | None = None
+        self._tooltip_elapsed: float = 0.0
 
         self.focused: Widget | None = None
         """The widget holding keyboard focus, if any. Set it via :meth:`set_focus`."""
@@ -183,6 +195,7 @@ class App:
             dt = self.clock.tick(self.fps) / 1000.0
             self._pump_events()
             self.root.update(dt)
+            self._update_tooltip(dt)
 
             if self._dirty or self.always_redraw:
                 # Clear before drawing, not after: a widget that invalidates itself from
@@ -249,6 +262,60 @@ class App:
         """
         for widget in self._overlays():
             widget.draw(surface)
+        self._draw_tooltip(surface)
+
+    # -- Tooltips ---------------------------------------------------------------
+
+    def _update_tooltip(self, dt: float) -> None:
+        """Track how long the pointer has rested on one tooltip-bearing widget.
+
+        Held mouse buttons suppress tooltips entirely, so one never pops up over — and
+        fights for attention with — a drag already in progress (a slider knob, a curve
+        being dragged to pick a point, ...).
+        """
+        pos = None if any(pygame.mouse.get_pressed()) else pygame.mouse.get_pos()
+        target = self._tooltip_widget_at(pos) if pos is not None else None
+        if target is self._tooltip_target:
+            if target is not None and self._tooltip_elapsed < self.tooltip_delay:
+                self._tooltip_elapsed += dt
+                if self._tooltip_elapsed >= self.tooltip_delay:
+                    self.request_redraw()  # nothing else would trigger the paint
+        else:
+            self._tooltip_target = target
+            self._tooltip_elapsed = 0.0
+            self.request_redraw()  # hides a showing tooltip, or arms a new one
+
+    def _tooltip_widget_at(self, pos: tuple[int, int]) -> Widget | None:
+        """The widget a tooltip should be shown for at ``pos``, topmost first.
+
+        Mirrors the precedence :meth:`_dispatch_overlays` and :meth:`Container.handle_event
+        <pygame_gui_lib.container.Container.handle_event>` use for input, so "what you can
+        see on top" and "what gets a tooltip" never disagree.
+        """
+        for widget in reversed(self._overlays()):
+            if widget.tooltip is not None and widget.rect.collidepoint(pos):
+                return widget
+        return self._tooltip_in(self.root, pos)
+
+    def _tooltip_in(self, container: Container, pos: tuple[int, int]) -> Widget | None:
+        for child in reversed(container.children):
+            if not (child.visible and child.enabled) or child.overlay:
+                continue
+            if not child.rect.collidepoint(pos):
+                continue
+            if isinstance(child, Container):
+                found = self._tooltip_in(child, pos)
+                if found is not None:
+                    return found
+            if child.tooltip is not None:
+                return child
+        return None
+
+    def _draw_tooltip(self, surface: pygame.Surface) -> None:
+        target = self._tooltip_target
+        if target is None or target.tooltip is None or self._tooltip_elapsed < self.tooltip_delay:
+            return
+        draw_tooltip(surface, self.theme, target.tooltip, target.rect, self.root.rect)
 
     def _overlays(self) -> list[Widget]:
         """Visible overlay widgets, in draw order (the last one ends up on top)."""
