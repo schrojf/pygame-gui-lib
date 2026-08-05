@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import pygame
 
-from ..fonts import render_text
+from ..fonts import CachedText
 from ..signal import Signal
 from ..widget import Widget
 
@@ -48,6 +48,7 @@ class Checkbox(Widget):
         if on_toggle is not None:
             self.toggled.connect(on_toggle)
         self._checked = checked
+        self._label = CachedText()
 
     @property
     def checked(self) -> bool:
@@ -80,7 +81,7 @@ class Checkbox(Widget):
         right = box.right
         if self.label:
             size = self.font_size if self.font_size is not None else theme.font_size
-            text = render_text(self.label, size, theme.font_name, color=theme.text)
+            text = self._label.render(self.label, size, theme.font_name, color=theme.text)
             text_x = box.right + 8
             surface.blit(text, (text_x, box.centery - text.get_height() // 2))
             right = text_x + text.get_width()

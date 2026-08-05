@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 
 import pygame
 
-from ..fonts import render_text
+from ..fonts import CachedText
 from ..layout import Column
 from ..signal import Signal
 from ..widget import Widget
@@ -36,6 +36,7 @@ class RadioButton(Widget):
         self.font_size = font_size
         self.clicked: Signal[[]] = Signal()
         """Emitted when this dial is clicked (the group decides what that means)."""
+        self._label = CachedText()
 
     def on_mouse_down(self, pos: tuple[int, int], button: int) -> bool:
         if button == 1:
@@ -57,7 +58,7 @@ class RadioButton(Widget):
         right = self.rect.x + self.dial_size
         if self.label:
             size = self.font_size if self.font_size is not None else theme.font_size
-            text = render_text(self.label, size, theme.font_name, color=theme.text)
+            text = self._label.render(self.label, size, theme.font_name, color=theme.text)
             text_x = right + 8
             surface.blit(text, (text_x, center[1] - text.get_height() // 2))
             right = text_x + text.get_width()

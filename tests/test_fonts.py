@@ -5,7 +5,7 @@ from __future__ import annotations
 import pygame
 
 from pygame_gui_lib import clear_font_cache, clear_text_cache, get_font, render_text
-from pygame_gui_lib.fonts import TEXT_CACHE_LIMIT
+from pygame_gui_lib.fonts import TEXT_CACHE_LIMIT, CachedText
 
 
 def test_same_parameters_return_the_same_cached_font() -> None:
@@ -63,3 +63,26 @@ def test_clearing_fonts_also_clears_rendered_text() -> None:
     first = render_text("shared", 20)
     clear_font_cache()
     assert render_text("shared", 20) is not first
+
+
+def test_cached_text_reuses_the_surface_when_arguments_are_unchanged() -> None:
+    cached = CachedText()
+    first = cached.render("hello", 20, None, color=(255, 0, 0))
+    second = cached.render("hello", 20, None, color=(255, 0, 0))
+    assert first is second
+
+
+def test_cached_text_re_renders_when_any_argument_changes() -> None:
+    cached = CachedText()
+    base = cached.render("hello", 20, None, color=(255, 0, 0))
+    assert cached.render("goodbye", 20, None, color=(255, 0, 0)) is not base
+    assert cached.render("hello", 24, None, color=(255, 0, 0)) is not base
+    assert cached.render("hello", 20, None, color=(0, 255, 0)) is not base
+    assert cached.render("hello", 20, None, color=(255, 0, 0), bold=True) is not base
+
+
+def test_cached_text_still_shares_the_underlying_surface_across_instances() -> None:
+    """A miss still goes through ``render_text``, so identical widgets share one surface."""
+    clear_text_cache()
+    directly = render_text("shared label", 20, color=(1, 2, 3))
+    assert CachedText().render("shared label", 20, None, color=(1, 2, 3)) is directly

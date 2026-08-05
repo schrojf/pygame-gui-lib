@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 
 import pygame
 
-from ..fonts import render_text
+from ..fonts import CachedText, render_text
 from ..signal import Signal
 from ..widget import Widget
 
@@ -59,6 +59,7 @@ class Dropdown(Widget):
         self._box_height = self.rect.height
         self._open = False
         self._hover_index = -1
+        self._label = CachedText()
 
     # -- State ----------------------------------------------------------------
 
@@ -148,7 +149,7 @@ class Dropdown(Widget):
         border = theme.primary if (self.hovered or self._open) else theme.border
         pygame.draw.rect(surface, border, box, width=2, border_radius=theme.radius)
 
-        label = render_text(self._value, size, theme.font_name, color=theme.text)
+        label = self._label.render(self._value, size, theme.font_name, color=theme.text)
         surface.blit(label, (box.x + self.padding, box.centery - label.get_height() // 2))
         self._draw_arrow(surface, box, theme.text_muted)
 

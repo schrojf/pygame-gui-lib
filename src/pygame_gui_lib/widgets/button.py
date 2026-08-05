@@ -7,7 +7,7 @@ from collections.abc import Callable
 import pygame
 from pygame.typing import RectLike
 
-from ..fonts import render_text
+from ..fonts import CachedText
 from ..signal import Signal
 from ..widget import Widget
 
@@ -49,6 +49,7 @@ class Button(Widget):
         if on_click is not None:
             self.clicked.connect(on_click)
         self._pressed = False
+        self._label = CachedText()
 
     def on_mouse_down(self, pos: tuple[int, int], button: int) -> bool:
         if button == 1:
@@ -80,5 +81,5 @@ class Button(Widget):
         pygame.draw.rect(surface, color, self.rect, border_radius=theme.radius)
 
         size = self.font_size if self.font_size is not None else theme.font_size
-        label = render_text(self.text, size, theme.font_name, color=theme.on_primary)
+        label = self._label.render(self.text, size, theme.font_name, color=theme.on_primary)
         surface.blit(label, label.get_rect(center=self.rect.center))

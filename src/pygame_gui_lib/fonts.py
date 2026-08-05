@@ -109,6 +109,39 @@ def render_text(
     return surface
 
 
+class CachedText:
+    """Per-widget memo of one rendered string, keyed on the last call's arguments.
+
+    Widgets whose text rarely changes (buttons, checkboxes, dropdowns, ...) can hold one of
+    these instead of calling :func:`render_text` on every draw: as long as the arguments
+    match the previous call, ``render`` hands back the same surface without touching the
+    shared cache at all. This keeps a widget's own redraws cheap and, just as importantly,
+    keeps text that *does* change every frame (a counter, a clock) from evicting everyone
+    else's entries out of the shared cache when it fills up.
+    """
+
+    def __init__(self) -> None:
+        self._key: tuple[str, int, str | None, ColorLike, bool, bool] | None = None
+        self._surface: pygame.Surface | None = None
+
+    def render(
+        self,
+        text: str,
+        size: int,
+        name: str | None,
+        *,
+        color: ColorLike,
+        bold: bool = False,
+        italic: bool = False,
+    ) -> pygame.Surface:
+        """Return the rendered surface, re-rendering only if the arguments changed."""
+        key = (text, size, name, color, bold, italic)
+        if key != self._key or self._surface is None:
+            self._surface = render_text(text, size, name, color=color, bold=bold, italic=italic)
+            self._key = key
+        return self._surface
+
+
 def clear_text_cache() -> None:
     """Drop all cached text surfaces.
 
