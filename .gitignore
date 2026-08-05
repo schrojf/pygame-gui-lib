@@ -9,6 +9,9 @@ attic/
 # Python tool caches
 .ruff_cache/
 
+# Claude Code local state (includes agent worktrees)
+.claude/
+
 # GitHub's standard Python .gitignore:
 
 # Byte-compiled / optimized / DLL files
